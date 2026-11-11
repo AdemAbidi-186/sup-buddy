@@ -1,0 +1,70 @@
+.study-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    .header-content {
+      h2 { 
+        margin: 0; 
+        font-size: 1.6rem; 
+        color: var(--text-main); 
+        font-weight: 800; 
+      }
+      .subtitle { 
+        margin: 0.3rem 0 0 0; 
+        color: var(--text-muted); 
+        font-size: 0.9rem; 
+      }
+    }
+
+    .tab-switcher {
+      display: flex;
+      padding: 0.3rem;
+      border-radius: var(--radius-md);
+      gap: 0.3rem;
+
+      .tab-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.55rem 1.1rem;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 0.88rem;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        .tab-icon {
+          font-size: 1.1rem;
+        }
+
+        &:hover:not(.active) {
+          color: var(--text-main);
+          background: var(--surface-card);
+        }
+
+        &.active {
+          background: var(--primary);
+          color: #ffffff;
+          box-shadow: var(--shadow-sm);
+        }
+      }
+    }
+  }
+
+  .study-content {
+    width: 100%;
+  }
+}

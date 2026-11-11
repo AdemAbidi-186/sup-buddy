@@ -1,0 +1,19 @@
+<header class="top-navbar glass-card">
+  <div class="search-bar">
+    <ng-icon name="heroMagnifyingGlass" class="search-icon"></ng-icon>
+    <input type="text" placeholder="Rechercher dans vos cours, QCMs ou fiches..." />
+    <kbd class="shortcut">Ctrl K</kbd>
+  </div>
+
+  <div class="right-section">
+    <div class="streak-pill">
+      <ng-icon name="heroFire" class="fire-icon"></ng-icon>
+      <span class="count">{{ authService.currentUser()?.streakDays || 5 }} Jours</span>
+    </div>
+
+    <div class="role-chip" [class.admin]="authService.isAdmin()">
+      <span class="dot"></span>
+      {{ authService.currentUser()?.role === 'admin' ? 'Administrateur' : 'Étudiant' }}
+    </div>
+  </div>
+</header>

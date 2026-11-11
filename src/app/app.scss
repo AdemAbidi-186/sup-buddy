@@ -1,0 +1,32 @@
+.app-layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden; /* Empêche le défilement global de la fenêtre */
+
+  .fixed-sidebar {
+    width: 260px;
+    height: 100vh;
+    flex-shrink: 0;
+  }
+
+  .main-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto; /* Seul le contenu de droite défile */
+    padding: 1.5rem 2rem;
+    box-sizing: border-box;
+
+    .sticky-navbar {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      margin-bottom: 1.5rem;
+    }
+
+    .page-content {
+      flex: 1;
+    }
+  }
+}

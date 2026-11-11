@@ -1,0 +1,46 @@
+<div class="login-wrapper">
+  <div class="login-card glass-card">
+    <div class="brand-header">
+      <div class="logo-icon">
+        <ng-icon name="heroCpuChip"></ng-icon>
+      </div>
+      <h2>Sup'Buddy</h2>
+      <p>Connectez-vous à votre espace d'apprentissage AI RAG</p>
+    </div>
+
+    <form (ngSubmit)="onLogin()">
+      <div class="form-group">
+        <label for="email">
+          <ng-icon name="heroEnvelope" class="label-icon"></ng-icon>
+          <span>Adresse Email</span>
+        </label>
+        <input 
+          type="email" 
+          id="email"
+          [(ngModel)]="email" 
+          name="email" 
+          placeholder="etudiant@supbuddy.fr" 
+          required 
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="role">
+          <ng-icon name="heroUserGroup" class="label-icon"></ng-icon>
+          <span>Rôle de test</span>
+        </label>
+        <div class="select-wrapper">
+          <select id="role" [(ngModel)]="selectedRole" name="role">
+            <option value="student">Étudiant</option>
+            <option value="admin">Administrateur</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit primary-gradient">
+        <span>Se connecter</span>
+        <ng-icon name="heroArrowRightOnRectangle" class="btn-icon"></ng-icon>
+      </button>
+    </form>
+  </div>
+</div>

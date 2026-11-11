@@ -1,0 +1,34 @@
+<div class="study-container">
+  <header class="page-header">
+    <div class="header-content">
+      <h2>Espace d'Entraînement</h2>
+      <p class="subtitle">Révisez vos cours avec des QCMs interactifs et des cartes de mémorisation.</p>
+    </div>
+
+    <div class="tab-switcher glass-card">
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab === 'quiz'" 
+        (click)="setTab('quiz')">
+        <ng-icon name="heroAcademicCap" class="tab-icon"></ng-icon>
+        <span>Quiz & QCM</span>
+      </button>
+
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab === 'flashcards'" 
+        (click)="setTab('flashcards')">
+        <ng-icon name="heroRectangleStack" class="tab-icon"></ng-icon>
+        <span>Flashcards</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="study-content">
+    @if (activeTab === 'quiz') {
+      <app-quiz-qcm></app-quiz-qcm>
+    } @else {
+      <app-flashcards></app-flashcards>
+    }
+  </main>
+</div>
