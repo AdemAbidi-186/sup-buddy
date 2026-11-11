@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+body{background:#fff;padding:36px 40px;width:1100px}
+.lab{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.ty{display:grid;grid-template-columns:200px 1fr;align-items:baseline;gap:8px 20px;padding:10px 0;border-top:1px solid var(--line)}
+.ty small{color:var(--muted);font-size:12.5px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.blk{margin-top:28px}
+.inp{border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--muted);width:300px;display:flex;gap:10px;align-items:center}
+.inp.f{border-color:var(--indigo);box-shadow:0 0 0 4px #E0E7FF;color:var(--ink)}
+.icb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
+</style></head><body>
+<div class="lab">Typographie</div>
+<div class="ty"><small>Inter Display · 700 · 40 px<br>Titres de page (H1)</small><div style="font-family:'Inter Display';font-weight:700;font-size:40px;letter-spacing:-.02em;line-height:1.1">Révise mieux, pas plus.</div></div>
+<div class="ty"><small>Inter · 600 · 22 px<br>Titres de section (H2)</small><div style="font-weight:600;font-size:22px">Points faibles de la semaine</div></div>
+<div class="ty"><small>Inter · 400 · 15 px · 1,5<br>Texte courant</small><div style="font-size:15px;color:#334155">Chaque réponse cite le document et la page utilisés, pour vérifier le raisonnement.</div></div>
+<div class="ty"><small>JetBrains Mono · 14 px<br>Formules, code, raccourcis</small><div class="mono" style="font-size:16px">t_tot = √(t_dér² + t_RC² + t_diff²) &nbsp;·&nbsp; Ctrl + K</div></div>
+<div class="blk"><div class="lab">Boutons & états</div><div class="row">
+<span class="btn btn-p"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>Primaire</span><span class="btn" style="background:var(--indigo-d);color:#fff">Survol</span><span class="btn btn-s">Secondaire</span><span class="btn btn-g">Lien d'action <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="btn" style="background:#E2E8F0;color:#94A3B8">Désactivé</span>
+<span class="btn btn-p" style="box-shadow:0 0 0 3px #fff,0 0 0 5px var(--indigo)">Focus clavier</span></div></div>
+<div class="blk" style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+<div><div class="lab">Badges d'état</div><div class="row"><span class="badge b-m"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg> Maîtrisé</span><span class="badge b-a">À revoir</span><span class="badge b-c"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg> Erreur</span><span class="badge b-i"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> Source p. 12</span></div>
+<div class="lab" style="margin-top:24px">Champs</div><div class="row"><div class="inp"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Rechercher…</div></div><div class="row" style="margin-top:10px"><div class="inp f"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Pose une question|</div></div></div>
+<div><div class="lab">Icônes · Lucide, trait 2 px, coins arrondis</div><div class="row">
+<div class="icb" style="background:var(--indigo-l);color:var(--indigo)"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="icb" style="background:var(--mint-l);color:var(--mint-d)"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg></div><div class="icb" style="background:var(--amber-l);color:var(--amber-d)"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div><div class="icb" style="background:#F1F5F9;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg></div><div class="icb" style="background:var(--coral-l);color:#B91C1C"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div><div class="icb" style="background:#F1F5F9;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div></div>
+<div class="lab" style="margin-top:24px">Carte · rayon 16 px, bordure 1 px</div>
+<div class="card" style="padding:16px"><span class="badge b-i"><svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat · hier</span><div style="font-weight:600;margin-top:8px">Temps de réponse d'une photodiode PIN</div><div style="color:var(--muted);font-size:13px">Optique · 4 réponses</div></div></div>
+</div></body></html>
