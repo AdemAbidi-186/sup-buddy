@@ -1,0 +1,10 @@
+// Polices : Inter (UI), Inter Display (titres), JetBrains Mono (formules, code)
+:root {
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-display: "Inter Display", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+body { font-family: var(--font-ui); font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--surface); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 40px; letter-spacing: -.02em; line-height: 1.1; }
+h2 { font-weight: 600; font-size: 22px; }
+code, .mono { font-family: var(--font-mono); font-size: 14px; }

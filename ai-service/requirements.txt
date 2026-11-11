@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+httpx
+pydantic
+pypdf
+rank-bm25
+numpy
+sympy

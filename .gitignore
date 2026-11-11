@@ -1,0 +1,20 @@
+# Dépendances et builds
+node_modules/
+dist/
+.angular/
+coverage/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Données locales et secrets
+.env
+ai-service/data/*
+!ai-service/data/.gitkeep
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
