@@ -1,59 +1,157 @@
-# SupbuddyFrontend
+# Sup'Buddy
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.4.
+Assistant de révision pour les étudiants de SUP'COM : on importe ses cours, on pose des questions dont
+les réponses **citent le document et la page**, puis on s'entraîne avec des QCM, des flashcards à
+répétition espacée et des examens blancs.
 
-## Development server
+Sup'Buddy est la version web d'**ASK**, notre application de bureau (Python / Tkinter) de RAG local.
+Les matières, les cours et les fonctionnalités de démonstration reprennent ceux d'ASK.
 
-To start a local development server, run:
+> Projet Web — Objectif 3 : développement et intégration des fonctionnalités principales.
 
-```bash
-ng serve
-```
+---
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Lancer le projet
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Prérequis : **Node.js 22+** et npm. Aucune base de données ni service externe n'est nécessaire.
 
 ```bash
-ng generate --help
+npm run setup        # installe les dépendances du site et de l'API
+npm run api          # terminal 1 : API NestJS sur http://localhost:3000/api
+npm start            # terminal 2 : site Angular sur http://localhost:4200
 ```
 
-## Building
+Sous Windows, `scripts\start-dev.ps1` ouvre les deux terminaux d'un coup.
+En développement, Angular relaie `/api` vers le port 3000 (`proxy.conf.json`).
 
-To build the project run:
+**Comptes de démonstration** (créés au premier démarrage de l'API) :
 
-```bash
-ng build
+| Rôle | E-mail | Mot de passe |
+|---|---|---|
+| Étudiant | `demo@supbuddy.tn` | `demo1234` |
+| Administrateur | `admin@supbuddy.tn` | `admin1234` |
+
+La page de connexion propose aussi deux boutons qui remplissent ces comptes. On peut également créer un compte depuis `/register`.
+
+Les données sont enregistrées dans `backend/data/db.json` (avec les fichiers importés). Pour repartir des
+données de démonstration, arrêtez l'API et supprimez `backend/data/`.
+
+| Commande | Rôle |
+|---|---|
+| `npm test` | tests du site (Vitest) puis de l'API (Jest + Supertest) |
+| `npm run build` | build de production du site (SSR) et de l'API |
+| `npm run serve:ssr:supbuddy-frontend` | sert le build SSR sur le port 4000 (relaie `/api` vers `API_URL`) |
+
+Les variables d'environnement facultatives sont décrites dans `.env.example`.
+
+---
+
+## Choix techniques
+
+| Couche | Choix | Pourquoi |
+|---|---|---|
+| Site | **Angular 22** (composants autonomes, signals, SSR) | Cadre complet : routage, formulaires réactifs, client HTTP et intercepteurs intégrés, typage strict. Les pages publiques sont pré-rendues côté serveur. |
+| État | **Signals Angular** dans des services | État partagé simple et réactif, sans bibliothèque supplémentaire. |
+| API | **NestJS 11** | Même organisation qu'Angular (modules, services, injection de dépendances, guards), validation déclarative des données (`class-validator`), structure prête pour grandir. |
+| Authentification | JWT + bcrypt | Sessions sans état ; mots de passe hachés ; rôles étudiant / administrateur vérifiés côté API. |
+| Stockage | Fichier JSON (`DbService`) | « Backend minimal » demandé par l'objectif : aucune installation. Seul ce service changera lors du passage à PostgreSQL. |
+| Recherche | BM25 sur les passages indexés (`rag-client`) | Réponses extractives, sourcées et déterministes, sans modèle d'IA. Le même client bascule vers le service IA (`RAG_MODE=live`). |
+
+### Progression prévue
+
+```
+Navigateur ──► Angular ──/api──► NestJS ──rag-client──► (étape suivante) ai-service FastAPI ──► Ollama
+                                   │                     moteur RAG d'ASK : embeddings, reranking
+                                   └── data/db.json      repli automatique sur la recherche BM25
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+L'API ne dépend pas du modèle d'IA : `rag-client` renvoie déjà le format final (réponse + sources).
+L'étape suivante consiste à porter le moteur RAG d'ASK dans `ai-service/` (squelette FastAPI présent) puis
+à passer `RAG_MODE=live`. Le site et le reste de l'API ne changent pas.
 
-## Running unit tests
+---
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Fonctionnalités développées
 
-```bash
-ng test
+**Site public**
+- **Accueil** : présentation et parcours « comment ça marche ».
+- **Inscription** : formulaire réactif validé (nom, e-mail, mot de passe ≥ 8 caractères avec un chiffre, confirmation, indicateur de robustesse, consentement), erreurs de l'API affichées (e-mail déjà utilisé).
+- **Connexion** : validation, affichage du mot de passe, retour à la page demandée après connexion.
+- **Contact** : objet, compteur de caractères ; les messages arrivent dans la console d'administration.
+
+**Espace étudiant** (protégé par JWT)
+- **Tableau de bord** : cours indexés, cartes à réviser, taux de réussite, minutes d'étude des 7 derniers jours, notions à retravailler, activité récente.
+- **Assistant** : questions sur tous les cours, une matière ou un document ; réponses citant document et page ; panneau affichant le passage cité ; historique des conversations, suppression, export Markdown.
+- **Mes cours** : import par glisser-déposer (PDF, TXT, MD, DOCX, PPTX ; 25 Mo max), indexation suivie en direct, filtres par titre et par matière ; les fichiers texte deviennent immédiatement interrogeables.
+- **S'entraîner** :
+  - QCM corrigés par l'API (la bonne réponse n'est jamais envoyée avant la réponse de l'étudiant) ;
+  - flashcards avec planification **SM-2** et création de cartes ;
+  - examen blanc chronométré (copie ramassée à la fin du temps, note sur 20, corrigé détaillé) ;
+  - fiche de synthèse par document ;
+  - résolution guidée d'un énoncé d'exercice.
+- **Progression** : indicateurs et carte du cours (maîtrise par notion et par matière).
+- **Historique** : activité regroupée par jour, filtres et recherche, accès aux conversations.
+- **Recherche globale** (barre du haut, `Ctrl K`) : cours, passages, conversations et flashcards.
+
+**Administration** (rôle admin) : gestion des comptes (rôle, suppression), des matières, lecture des
+messages de contact, état des services (API, service IA, index).
+
+**Transversal** : navigation par menu latéral (tiroir sur tablette et mobile), mise en page adaptée du
+mobile au bureau, notifications (toasts), états vides et de chargement, titres de page, balises sémantiques
+et attributs ARIA, thème « cahier de révision » défini par variables CSS.
+
+---
+
+## Organisation du code
+
+```
+src/app/                      Site Angular
+  core/                       services API (auth, documents, chat, study, progress, admin), modèles,
+                              guards, intercepteur JWT
+  shared/components/          gabarits et composants réutilisables (menu, barre de recherche, toasts…)
+  features/<rubrique>/        une rubrique du sitemap = pages/ + components/
+backend/src/                  API NestJS
+  modules/                    auth, users, subjects, documents, chats, study, progress, admin, contact, search
+  rag-client/                 recherche BM25 et client du service IA
+  storage/                    base JSON et données de démonstration
+  common/                     guard JWT et rôles, décorateurs
+backend/test/                 tests unitaires et tests d'API
+ai-service/                   squelette du futur service IA (FastAPI)
+docs/                         livrables des objectifs 1 et 2
+prototypes/                   maquettes HTML de l'objectif 2
 ```
 
-## Running end-to-end tests
+### Principales routes de l'API (`/api`)
 
-For end-to-end (e2e) testing, run:
+| Méthode et route | Accès | Rôle |
+|---|---|---|
+| `POST /auth/register`, `POST /auth/login` | public | inscription, connexion (JWT) |
+| `GET, PATCH /users/me` | connecté | profil |
+| `GET /subjects` · `POST, DELETE /subjects/:id` | public · admin | matières |
+| `GET, POST /documents` · `DELETE /documents/:id` | connecté · admin | bibliothèque de cours |
+| `POST /chats/ask` · `GET /chats` · `GET /chats/:id/export` | connecté | assistant et historique |
+| `GET /study/quiz` · `POST /study/quiz/answer` | connecté | QCM corrigé côté serveur |
+| `GET /study/exam` · `POST /study/exam/submit` | connecté | examen blanc |
+| `GET, POST /study/flashcards` · `POST /study/flashcards/:id/review` | connecté | flashcards SM-2 |
+| `GET /study/summary/:documentId` · `POST /study/solve` | connecté | fiche, résolution guidée |
+| `GET /progress/stats`, `/progress/course-map`, `/progress/history` | connecté | progression |
+| `GET /search?q=` | connecté | recherche globale |
+| `POST /contact` | public | formulaire de contact |
+| `GET /admin/users`, `/admin/status`, `/admin/contact-messages` | admin | console d'administration |
 
-```bash
-ng e2e
-```
+---
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Tests
 
-## Additional Resources
+- **API** (`backend/test`, 18 tests) : algorithme SM-2, découpage et classement de la recherche,
+  inscription et connexion, protection des routes et des rôles, isolement des conversations entre utilisateurs,
+  QCM qui ne divulgue pas la réponse, formulaire de contact.
+- **Site** (`src/app/**/*.spec.ts`, 12 tests) : session et intercepteur JWT (dont l'expiration),
+  gardes de navigation, messages d'erreur de l'API.
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Limites connues
+
+- Sans le service IA, les réponses sont **extractives** (passages les plus pertinents, cités) et non rédigées.
+- Le texte des PDF n'est pas encore extrait côté API : un PDF importé est listé et compté, mais seuls les
+  fichiers texte (et les cours de démonstration) sont interrogeables. L'extraction et l'OCR d'ASK
+  arriveront avec le service IA.

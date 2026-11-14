@@ -1,219 +1,144 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { 
-  heroDocumentPlus, 
-  heroFolderOpen, 
-  heroCheckCircle, 
+import {
   heroArrowPath,
+  heroArrowUpTray,
+  heroChatBubbleLeftRight,
+  heroCheckCircle,
+  heroDocumentText,
+  heroExclamationTriangle,
+  heroMagnifyingGlass,
+  heroQueueList,
   heroTrash,
-  heroDocumentText
 } from '@ng-icons/heroicons/outline';
+import { apiErrorMessage } from '../../../../core/api';
+import { CourseDocument } from '../../../../core/models/api.models';
+import { AuthService } from '../../../../core/services/auth';
+import { ChatService } from '../../../../core/services/chat';
 import { DocumentService } from '../../../../core/services/document';
+import { ToastService } from '../../../../core/services/toast';
+import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+
+const ACCEPTED = ['.pdf', '.txt', '.md', '.docx', '.pptx'];
+const MAX_MB = 25;
 
 @Component({
   selector: 'app-documents-page',
   standalone: true,
-  imports: [NgIconComponent],
+  imports: [NgIconComponent, FormsModule, DatePipe, RouterLink, EmptyState],
   providers: [
     provideIcons({
-      heroDocumentPlus,
-      heroFolderOpen,
+      heroArrowUpTray,
       heroCheckCircle,
       heroArrowPath,
       heroTrash,
-      heroDocumentText
-    })
+      heroDocumentText,
+      heroMagnifyingGlass,
+      heroChatBubbleLeftRight,
+      heroQueueList,
+      heroExclamationTriangle,
+    }),
   ],
-  template: `
-    <div class="docs-container">
-      <div class="page-header">
-        <div>
-          <h2>Gestion des Cours & Documents</h2>
-          <p class="subtitle">Indexez vos supports au format PDF pour les rendre accessibles à l'Assistant AI.</p>
-        </div>
-
-        <button class="btn-upload primary-gradient" (click)="triggerFileInput()">
-          <ng-icon name="heroDocumentPlus" class="btn-icon"></ng-icon>
-          Ajouter un Document
-        </button>
-        <input type="file" #fileInput (change)="onFileSelected($event)" accept=".pdf,.txt,.docx" hidden />
-      </div>
-
-      <div class="docs-grid">
-        @for (doc of docService.documents(); track doc.id) {
-          <div class="doc-card glass-card">
-            <div class="doc-header">
-              <div class="doc-type-icon">
-                <ng-icon name="heroDocumentText"></ng-icon>
-              </div>
-              <button class="btn-delete" (click)="docService.deleteDocument(doc.id)" title="Supprimer">
-                <ng-icon name="heroTrash"></ng-icon>
-              </button>
-            </div>
-
-            <div class="doc-body">
-              <h4 class="doc-title">{{ doc.title }}</h4>
-              <span class="subject-badge">{{ doc.subject }}</span>
-            </div>
-
-            <div class="doc-footer">
-              <span class="file-size">{{ getDocSize(doc) }}</span>
-              <span class="status-pill" [class.indexed]="doc.status === 'indexed'">
-                @if (doc.status === 'indexed') {
-                  <ng-icon name="heroCheckCircle"></ng-icon> Indexé
-                } @else {
-                  <ng-icon name="heroArrowPath" class="spin"></ng-icon> Indexation...
-                }
-              </span>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-  `,
-  styles: [`
-    .docs-container {
-      max-width: 1050px;
-      margin: 0 auto;
-
-      .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 2rem;
-
-        h2 { margin: 0; font-size: 1.5rem; color: var(--text-main); }
-        .subtitle { margin: 0.3rem 0 0 0; color: var(--text-muted); font-size: 0.9rem; }
-
-        .btn-upload {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.65rem 1.25rem;
-          border: none;
-          border-radius: var(--radius-md);
-          color: white;
-          font-weight: 600;
-          cursor: pointer;
-          box-shadow: var(--shadow-glow);
-          transition: opacity 0.2s ease, box-shadow 0.2s ease;
-
-          &:hover { opacity: 0.95; box-shadow: var(--shadow-lg); }
-          .btn-icon { font-size: 1.2rem; display: flex; }
-        }
-      }
-
-      .docs-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 1.25rem;
-
-        .doc-card {
-          padding: 1.25rem;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          min-height: 160px;
-
-          .doc-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            .doc-type-icon {
-              width: 38px;
-              height: 38px;
-              border-radius: var(--radius-md);
-              background: var(--primary-light);
-              color: var(--primary);
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              font-size: 1.2rem;
-            }
-
-            .btn-delete {
-              background: transparent;
-              border: none;
-              color: var(--text-light);
-              cursor: pointer;
-              font-size: 1.1rem;
-              display: flex;
-              padding: 0.3rem;
-              border-radius: var(--radius-sm);
-              transition: color 0.2s, background-color 0.2s;
-
-              &:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
-            }
-          }
-
-          .doc-body {
-            margin: 1rem 0;
-
-            .doc-title {
-              margin: 0 0 0.4rem 0;
-              font-size: 0.98rem;
-              font-weight: 700;
-              color: var(--text-main);
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
-
-            .subject-badge {
-              font-size: 0.75rem;
-              background: var(--bg-main);
-              color: var(--text-muted);
-              padding: 0.2rem 0.5rem;
-              border-radius: var(--radius-sm);
-              border: 1px solid var(--border-subtle);
-            }
-          }
-
-          .doc-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.78rem;
-
-            .file-size { color: var(--text-light); }
-
-            .status-pill {
-              display: flex;
-              align-items: center;
-              gap: 0.3rem;
-              font-weight: 600;
-              color: var(--warning);
-
-              &.indexed { color: var(--success); }
-              .spin { animation: spin 1.5s linear infinite; }
-            }
-          }
-        }
-      }
-    }
-
-    @keyframes spin {
-      100% { transform: rotate(360deg); }
-    }
-  `]
+  templateUrl: './documents-page.html',
+  styleUrl: './documents-page.scss',
 })
-export class DocumentsPage {
+export class DocumentsPage implements OnInit {
   docService = inject(DocumentService);
+  auth = inject(AuthService);
+  private chat = inject(ChatService);
+  private router = inject(Router);
+  private toast = inject(ToastService);
 
-  getDocSize(doc: any): string {
-    return doc.size || doc.fileSize || 'PDF';
+  /* ?q= pré-remplit le filtre (liens depuis la recherche globale et les sources) */
+  q = input<string>();
+
+  accept = ACCEPTED.join(',');
+  maxMb = MAX_MB;
+  search = signal('');
+  subjectFilter = signal('');
+  uploadSubject = signal('');
+  dragging = signal(false);
+  uploading = signal(false);
+
+  filtered = computed(() => {
+    const q = this.search().toLowerCase().trim();
+    return this.docService
+      .documents()
+      .filter(d => !this.subjectFilter() || d.subject === this.subjectFilter())
+      .filter(d => !q || d.title.toLowerCase().includes(q));
+  });
+
+  ngOnInit() {
+    this.search.set(this.q() ?? '');
+    this.docService.load();
+    this.docService.loadSubjects();
   }
 
-  triggerFileInput(): void {
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    if (input) input.click();
+  onDrop(e: DragEvent) {
+    e.preventDefault();
+    this.dragging.set(false);
+    const file = e.dataTransfer?.files[0];
+    if (file) this.upload(file);
   }
 
-  onFileSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      this.docService.uploadDocument(file, 'Général');
+  onFileSelected(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (file) this.upload(file);
+    input.value = '';
+  }
+
+  upload(file: File) {
+    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    if (!ACCEPTED.includes(ext)) {
+      this.toast.error(`Format non pris en charge. Formats acceptés : ${ACCEPTED.join(', ')}`);
+      return;
     }
+    if (file.size > MAX_MB * 1024 * 1024) {
+      this.toast.error(`Fichier trop volumineux (${MAX_MB} Mo maximum).`);
+      return;
+    }
+    if (!this.uploadSubject()) {
+      this.toast.error("Choisissez d'abord la matière du cours.");
+      return;
+    }
+    this.uploading.set(true);
+    this.docService.upload(file, this.uploadSubject()).subscribe({
+      next: doc => {
+        this.uploading.set(false);
+        this.toast.success(`« ${doc.title} » importé, indexation en cours…`);
+      },
+      error: err => {
+        this.uploading.set(false);
+        this.toast.error(apiErrorMessage(err, "L'import a échoué."));
+      },
+    });
+  }
+
+  ask(doc: CourseDocument) {
+    this.chat.newConversation();
+    this.chat.activeScope.set(doc.id);
+    this.router.navigate(['/assistant']);
+  }
+
+  remove(doc: CourseDocument) {
+    if (!confirm(`Supprimer « ${doc.title} » de la bibliothèque ? Ses passages ne seront plus cités.`)) return;
+    this.docService.remove(doc.id).subscribe({
+      next: () => this.toast.success('Document supprimé.'),
+      error: err => this.toast.error(apiErrorMessage(err)),
+    });
+  }
+
+  size(bytes: number) {
+    return bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(bytes / 1024))} Ko`
+      : `${(bytes / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+  }
+
+  resetFilters() {
+    this.search.set('');
+    this.subjectFilter.set('');
   }
 }

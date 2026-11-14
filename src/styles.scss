@@ -197,6 +197,156 @@ button, input, select, textarea { font: inherit; }
   &:hover { background: var(--highlight-soft); }
 }
 
+.btn-ink:disabled, .btn-paper:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-sm { padding: 0.45rem 0.85rem; font-size: 0.85rem; }
+
+/* Bouton texte discret (supprimer, annuler…) */
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  cursor: pointer;
+  &:hover { color: var(--ink); background: var(--surface-sunken); }
+  &.danger:hover { color: var(--danger-ink); background: var(--danger-light); }
+  ng-icon { display: flex; font-size: 1.05rem; }
+}
+
+/* En-tête commun des pages de l'espace étudiant */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.75rem;
+
+  h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.1rem); color: var(--ink); }
+  .subtitle { margin: 0.35rem 0 0; color: var(--ink-soft); max-width: 60ch; }
+}
+
+/* Feuille de contenu */
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1.5rem;
+
+  > h2:first-child, > header h2 { margin-top: 0; font-size: 1.25rem; color: var(--ink); }
+}
+
+/* Champs de formulaire */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  > label { font-size: 0.9rem; font-weight: 700; color: var(--ink); }
+  .hint { font-size: 0.8rem; color: var(--ink-faint); }
+}
+
+.input, .select, .textarea {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--grid);
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+
+  &:focus { border-color: var(--ink); background: var(--sheet); }
+  &.invalid { border-color: var(--danger); }
+}
+
+.textarea { resize: vertical; min-height: 7rem; line-height: 1.5; }
+
+.field-error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--danger-ink);
+}
+
+.form-alert {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--danger);
+  background: var(--danger-light);
+  color: var(--danger-ink);
+  font-size: 0.9rem;
+
+  &.success { border-left-color: var(--success); background: var(--success-light); color: var(--success-ink); }
+}
+
+/* Pastille de matière / statut */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--grid);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+
+  &.ok { border-color: transparent; background: var(--success-light); color: var(--success-ink); }
+  &.warn { border-color: transparent; background: var(--highlight-soft); color: var(--warning-ink); }
+  &.bad { border-color: transparent; background: var(--danger-light); color: var(--danger-ink); }
+}
+
+/* Onglets avec surligneur glissant */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+
+    ng-icon { display: flex; font-size: 1.05rem; }
+    &:hover { color: var(--ink); }
+    &.active { background: var(--highlight); color: #1d2b5e; font-weight: 700; }
+  }
+}
+
+.spin { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* Barre de défilement discrète */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }

@@ -12,6 +12,7 @@
   .main-wrapper {
     position: relative;
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     height: 100vh;
@@ -41,25 +42,41 @@
     .page-content {
       flex: 1;
       position: relative;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
     }
   }
 }
 
-@media (max-width: 860px) {
-  .app-layout {
-    flex-direction: column;
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
+.backdrop { display: none; }
 
-    .fixed-sidebar { width: 100%; height: auto; }
+/* Tablette et mobile : la barre latérale devient un tiroir */
+@media (max-width: 960px) {
+  .app-layout {
+    .fixed-sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 200;
+      transform: translateX(-100%);
+      transition: transform 0.3s var(--ease-out);
+      box-shadow: 8px 0 30px rgba(0, 0, 0, 0.25);
+
+      &.open { transform: none; }
+    }
 
     .main-wrapper {
-      height: auto;
-      overflow: visible;
-      padding: 1rem 1rem 2rem 1.75rem;
-
+      padding: 0.75rem 1rem 2rem 1.75rem;
       &::before { left: 1rem; }
+      .sticky-navbar { margin-bottom: 1.25rem; }
     }
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(13, 20, 45, 0.45);
   }
 }

@@ -6,39 +6,95 @@
   </header>
 
   <section class="report" aria-label="Où vous en êtes">
-    <div class="report-item">
-      <ng-icon name="heroBookOpen" class="report-icon"></ng-icon>
-      <span class="value">{{ docService.documents().length }}</span>
-      <span class="label">cours importés</span>
-    </div>
+    <a routerLink="/documents" class="report-item">
+      <ng-icon name="heroBookOpen" class="report-icon" />
+      <span class="value">{{ docService.indexedCount() }}</span>
+      <span class="label">cours indexés et interrogeables</span>
+    </a>
 
-    <div class="report-item">
-      <ng-icon name="heroCpuChip" class="report-icon"></ng-icon>
-      <span class="value status"><span class="dot"></span>Prêt</span>
-      <span class="label">assistant connecté à vos cours</span>
-    </div>
+    <a routerLink="/study" [queryParams]="{ tab: 'flashcards' }" class="report-item">
+      <ng-icon name="heroRectangleStack" class="report-icon" />
+      <span class="value">{{ stats()?.dueFlashcards ?? '–' }}</span>
+      <span class="label">flashcards à revoir aujourd'hui</span>
+    </a>
 
-    <div class="report-item">
-      <ng-icon name="heroChartBar" class="report-icon"></ng-icon>
-      <span class="value">{{ mastery }}&nbsp;%</span>
-      <span class="label">de maîtrise sur vos derniers quiz</span>
-      <span class="meter" aria-hidden="true"><span class="meter-fill" [style.--fill]="mastery + '%'"></span></span>
-    </div>
+    <a routerLink="/analytics" class="report-item">
+      <ng-icon name="heroChartBar" class="report-icon" />
+      <span class="value">{{ stats()?.averageScore ?? '–' }}&nbsp;%</span>
+      <span class="label">de bonnes réponses ({{ stats()?.questionsAnswered ?? 0 }} questions)</span>
+      <span class="meter" aria-hidden="true"><span class="meter-fill" [style.--fill]="(stats()?.averageScore ?? 0) + '%'"></span></span>
+    </a>
   </section>
 
   <div class="actions-grid">
     <a routerLink="/assistant" class="action-card ink">
-      <ng-icon name="heroChatBubbleLeftRight" class="card-icon"></ng-icon>
+      <ng-icon name="heroChatBubbleLeftRight" class="card-icon" />
       <h2>Poser une question sur un cours</h2>
-      <p>Les réponses citent la page exacte de vos PDF.</p>
-      <span class="go">Ouvrir l'assistant <ng-icon name="heroArrowRight" class="arrow"></ng-icon></span>
+      <p>Les réponses citent la page exacte de vos documents.</p>
+      <span class="go">Ouvrir l'assistant <ng-icon name="heroArrowRight" class="arrow" /></span>
     </a>
 
     <a routerLink="/study" class="action-card paper">
-      <ng-icon name="heroAcademicCap" class="card-icon"></ng-icon>
+      <ng-icon name="heroAcademicCap" class="card-icon" />
       <h2>Lancer un QCM</h2>
-      <p>Des questions générées à partir de vos chapitres, avec correction expliquée.</p>
-      <span class="go">Commencer <ng-icon name="heroArrowRight" class="arrow"></ng-icon></span>
+      <p>Des questions tirées de vos chapitres, avec correction expliquée.</p>
+      <span class="go">Commencer <ng-icon name="heroArrowRight" class="arrow" /></span>
     </a>
   </div>
+
+  @if (stats(); as s) {
+    <div class="insights">
+      <section class="sheet week" aria-labelledby="week-title">
+        <header>
+          <h2 id="week-title">Cette semaine</h2>
+          <span class="total">{{ weekTotal() }} min</span>
+        </header>
+        <ol class="bars">
+          @for (d of s.weeklyActivity; track $index) {
+            <li [attr.aria-label]="d.day + ' : ' + d.minutes + ' minutes'">
+              <span class="bar" [style.--h]="(d.minutes / weekMax()) * 100 + '%'" [class.today]="$last"></span>
+              <span class="day">{{ d.day }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="sheet weak" aria-labelledby="weak-title">
+        <h2 id="weak-title">À retravailler</h2>
+        @if (s.weakPoints.length) {
+          <ul>
+            @for (w of s.weakPoints; track w.topic) {
+              <li>
+                <div>
+                  <strong>{{ w.topic }}</strong>
+                  <span class="subject">{{ w.subject }}</span>
+                </div>
+                <a routerLink="/study" [queryParams]="{ subject: w.subject }" class="pill" [class.bad]="w.status === 'critical'" [class.warn]="w.status === 'review_needed'">{{ w.masteryPercentage }} % · s'entraîner</a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Rien à signaler : répondez à quelques QCM pour voir vos points faibles ici.</p>
+        }
+      </section>
+    </div>
+
+    @if (s.recentActivity.length) {
+      <section class="sheet recent" aria-labelledby="recent-title">
+        <header>
+          <h2 id="recent-title">Activité récente</h2>
+          <a routerLink="/history" class="btn-link">Tout l'historique <ng-icon name="heroArrowRight" /></a>
+        </header>
+        <ul>
+          @for (a of s.recentActivity; track a.id) {
+            <li>
+              <span class="pill">{{ activityLabels[a.type] }}</span>
+              <span class="what">{{ a.label }}</span>
+              <time>{{ a.at | date: 'EEE d MMM, HH:mm' }}</time>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
 </div>

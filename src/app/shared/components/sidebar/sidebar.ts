@@ -1,14 +1,16 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { 
-  heroChartBarSquare, 
-  heroCpuChip, 
-  heroFolderOpen, 
-  heroAcademicCap, 
-  heroArrowTrendingUp, 
+import {
+  heroChartBarSquare,
+  heroCpuChip,
+  heroFolderOpen,
+  heroAcademicCap,
+  heroArrowTrendingUp,
   heroShieldCheck,
-  heroArrowRightOnRectangle
+  heroArrowRightOnRectangle,
+  heroClock,
+  heroXMark
 } from '@ng-icons/heroicons/outline';
 import { AuthService } from '../../../core/services/auth';
 
@@ -17,18 +19,24 @@ import { AuthService } from '../../../core/services/auth';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, NgIconComponent],
   providers: [
-    provideIcons({ 
-      heroChartBarSquare, 
-      heroCpuChip, 
-      heroFolderOpen, 
-      heroAcademicCap, 
-      heroArrowTrendingUp, 
+    provideIcons({
+      heroChartBarSquare,
+      heroCpuChip,
+      heroFolderOpen,
+      heroAcademicCap,
+      heroArrowTrendingUp,
       heroShieldCheck,
-      heroArrowRightOnRectangle
+      heroArrowRightOnRectangle,
+      heroClock,
+      heroXMark
     })
   ],
   template: `
     <aside class="app-sidebar">
+      <button type="button" class="close-btn" (click)="close.emit()" aria-label="Fermer le menu">
+        <ng-icon name="heroXMark" />
+      </button>
+
       <a routerLink="/" class="brand">
         <span class="logo-mark" aria-hidden="true">S</span>
         <span class="logo-text">Sup'Buddy</span>
@@ -60,6 +68,11 @@ import { AuthService } from '../../../core/services/auth';
         <a routerLink="/analytics" routerLinkActive="active">
           <ng-icon name="heroArrowTrendingUp" class="icon"></ng-icon>
           <span class="label">Progression</span>
+        </a>
+
+        <a routerLink="/history" routerLinkActive="active">
+          <ng-icon name="heroClock" class="icon"></ng-icon>
+          <span class="label">Historique</span>
         </a>
 
         @if (authService.isAdmin()) {
@@ -227,27 +240,29 @@ import { AuthService } from '../../../core/services/auth';
       }
     }
 
-    @media (max-width: 860px) {
-      .app-sidebar {
-        flex-direction: row;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.6rem 0.75rem;
+    .close-btn {
+      display: none;
+      position: absolute;
+      top: 1.2rem;
+      right: 0.8rem;
+      padding: 0.35rem;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: #c3cbe6;
+      font-size: 1.3rem;
+      cursor: pointer;
+      &:hover { color: #fff; }
+    }
 
-        .brand { padding: 0; .logo-text { display: none; } }
-
-        .nav-menu {
-          flex-direction: row;
-          overflow-x: auto;
-          .menu-label, .label { display: none; }
-          a { padding: 0.55rem 0.65rem; }
-        }
-
-        .sidebar-footer { border: 0; padding: 0; .user-card { display: none; } }
-      }
+    /* En tiroir (tablette et mobile), un bouton permet de le refermer */
+    @media (max-width: 960px) {
+      .app-sidebar { position: relative; overflow-y: auto; }
+      .close-btn { display: flex; }
     }
   `]
 })
 export class Sidebar {
   authService = inject(AuthService);
+  close = output<void>();
 }

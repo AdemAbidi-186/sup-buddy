@@ -1,40 +1,39 @@
 <div class="study-container">
   <header class="page-header">
-    <div class="header-content">
+    <div>
       <h1>S'entraîner</h1>
-      <p class="subtitle">QCM corrigés et flashcards, tirés de vos cours importés.</p>
+      <p class="subtitle">QCM corrigés, flashcards à répétition espacée et examens blancs, tirés de vos cours.</p>
     </div>
 
-    <div class="tab-switcher" role="tablist">
-      <button
-        class="tab-btn"
-        role="tab"
-        [attr.aria-selected]="activeTab === 'quiz'"
-        [class.active]="activeTab === 'quiz'"
-        (click)="setTab('quiz')">
-        <ng-icon name="heroAcademicCap" class="tab-icon"></ng-icon>
-        <span>QCM</span>
-      </button>
-
-      <button
-        class="tab-btn"
-        role="tab"
-        [attr.aria-selected]="activeTab === 'flashcards'"
-        [class.active]="activeTab === 'flashcards'"
-        (click)="setTab('flashcards')">
-        <ng-icon name="heroRectangleStack" class="tab-icon"></ng-icon>
-        <span>Flashcards</span>
-      </button>
-
-      <span class="thumb" [class.right]="activeTab === 'flashcards'" aria-hidden="true"></span>
-    </div>
+    @if (activeTab() !== 'summary') {
+      <label class="subject">
+        <span>Matière</span>
+        <select class="select" [ngModel]="activeSubject()" (ngModelChange)="activeSubject.set($event)">
+          <option value="">Toutes</option>
+          @for (s of docs.subjects(); track s.id) {
+            <option [value]="s.name">{{ s.name }}</option>
+          }
+        </select>
+      </label>
+    }
   </header>
 
-  <div class="study-content">
-    @if (activeTab === 'quiz') {
-      <app-quiz-qcm class="panel"></app-quiz-qcm>
-    } @else {
-      <app-flashcards class="panel"></app-flashcards>
+  <nav class="tabs" role="tablist" aria-label="Modes d'entraînement">
+    @for (t of tabs; track t.id) {
+      <button type="button" role="tab" [class.active]="activeTab() === t.id" [attr.aria-selected]="activeTab() === t.id" (click)="setTab(t.id)">
+        <ng-icon [name]="t.icon" />
+        {{ t.label }}
+      </button>
+    }
+  </nav>
+
+  <div class="panel" role="tabpanel">
+    @switch (activeTab()) {
+      @case ('quiz') { <app-quiz-qcm [subject]="activeSubject()" /> }
+      @case ('flashcards') { <app-flashcards [subject]="activeSubject()" /> }
+      @case ('exam') { <app-mock-exam [subject]="activeSubject()" /> }
+      @case ('summary') { <app-summary-generator [initialDoc]="doc() ?? ''" /> }
+      @case ('solver') { <app-exam-solver [subject]="activeSubject()" /> }
     }
   </div>
 </div>

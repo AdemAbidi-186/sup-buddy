@@ -1,0 +1,75 @@
+<app-public-shell>
+  <div class="contact">
+    <section class="intro">
+      <h1>Une question, <span class="marker">une idée</span> ?</h1>
+      <p class="lede">
+        Un bug dans l'assistant, un cours qui s'indexe mal, une fonctionnalité qui vous manque :
+        écrivez-nous, l'équipe lit chaque message depuis la console d'administration.
+      </p>
+
+      <ul class="facts">
+        <li><ng-icon name="heroClock" /> Réponse sous 48 h ouvrées</li>
+        <li><ng-icon name="heroMapPin" /> SUP'COM, Cité Technologique des Communications, Ariana</li>
+        <li><ng-icon name="heroChatBubbleLeftEllipsis" /> Pour une question de cours, utilisez plutôt l'assistant</li>
+      </ul>
+    </section>
+
+    <section class="sheet form-sheet" aria-labelledby="contact-title">
+      <h2 id="contact-title">Écrire à l'équipe</h2>
+
+      @if (sent()) {
+        <div class="form-alert success" role="status">
+          Merci ! Votre message a bien été reçu.
+          <button type="button" class="btn-link" (click)="sent.set(false)">Envoyer un autre message</button>
+        </div>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          @if (error()) {
+            <p class="form-alert" role="alert">{{ error() }}</p>
+          }
+
+          <div class="row">
+            <div class="form-field">
+              <label for="name">Nom</label>
+              <input id="name" class="input" formControlName="name" autocomplete="name" [class.invalid]="show('name')" [attr.aria-invalid]="show('name')" />
+              @if (show('name')) {
+                <p class="field-error">Entre 2 et 80 caractères.</p>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="email">E-mail</label>
+              <input id="email" class="input" type="email" formControlName="email" autocomplete="email" [class.invalid]="show('email')" [attr.aria-invalid]="show('email')" />
+              @if (show('email')) {
+                <p class="field-error">Adresse e-mail invalide.</p>
+              }
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="subject">Objet</label>
+            <select id="subject" class="select" formControlName="subject">
+              @for (s of subjects; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="message">Message</label>
+            <textarea id="message" class="textarea" rows="6" formControlName="message" [attr.maxlength]="max" aria-describedby="message-count" [class.invalid]="show('message')" [attr.aria-invalid]="show('message')"></textarea>
+            <span class="hint" id="message-count" [class.low]="remaining() < 100">{{ remaining() }} caractères restants</span>
+            @if (show('message')) {
+              <p class="field-error">Le message doit faire au moins 10 caractères.</p>
+            }
+          </div>
+
+          <button type="submit" class="btn-ink" [disabled]="sending()">
+            {{ sending() ? 'Envoi…' : 'Envoyer' }}
+            <ng-icon name="heroPaperAirplane" />
+          </button>
+        </form>
+      }
+    </section>
+  </div>
+</app-public-shell>

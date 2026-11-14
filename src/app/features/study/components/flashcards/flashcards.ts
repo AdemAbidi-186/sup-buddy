@@ -1,32 +1,95 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { apiErrorMessage } from '../../../../core/api';
+import { Flashcard } from '../../../../core/models/api.models';
+import { DocumentService } from '../../../../core/services/document';
 import { StudyService } from '../../../../core/services/study';
+import { ToastService } from '../../../../core/services/toast';
+import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+
+/* Notes SM-2 proposées après avoir retourné la carte */
+const GRADES = [
+  { grade: 1, label: 'Oublié', tone: 'bad' },
+  { grade: 3, label: 'Difficile', tone: 'warn' },
+  { grade: 4, label: 'Bien', tone: 'ok' },
+  { grade: 5, label: 'Facile', tone: 'ok' },
+];
 
 @Component({
   selector: 'app-flashcards',
   standalone: true,
+  imports: [ReactiveFormsModule, DatePipe, EmptyState],
   template: `
     <div class="flashcards-wrapper">
-      @if (cards().length > 0) {
+      <div class="toolbar">
+        <div class="tabs" role="group" aria-label="Cartes affichées">
+          <button type="button" [class.active]="dueOnly()" (click)="dueOnly.set(true)">À réviser ({{ dueCount() }})</button>
+          <button type="button" [class.active]="!dueOnly()" (click)="dueOnly.set(false)">Toutes</button>
+        </div>
+        <button type="button" class="btn-paper btn-sm" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
+          {{ showForm() ? 'Fermer' : '+ Nouvelle carte' }}
+        </button>
+      </div>
+
+      @if (showForm()) {
+        <form class="sheet new-card" [formGroup]="form" (ngSubmit)="create()" novalidate>
+          <div class="form-field">
+            <label for="fc-subject">Matière</label>
+            <select id="fc-subject" class="select" formControlName="subject">
+              @for (s of docs.subjects(); track s.id) {
+                <option [value]="s.name">{{ s.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="fc-front">Question (recto)</label>
+            <input id="fc-front" class="input" formControlName="front" maxlength="300" />
+          </div>
+          <div class="form-field">
+            <label for="fc-back">Réponse (verso)</label>
+            <textarea id="fc-back" class="textarea" rows="3" formControlName="back" maxlength="1000"></textarea>
+          </div>
+          <button type="submit" class="btn-ink btn-sm" [disabled]="form.invalid">Ajouter la carte</button>
+        </form>
+      }
+
+      @if (loading()) {
+        <p class="muted">Chargement des cartes…</p>
+      } @else if (currentCard(); as card) {
         <button type="button" class="card-container" (click)="flip()" [attr.aria-label]="isFlipped() ? 'Voir la question' : 'Voir la réponse'">
           <div class="card-inner" [class.flipped]="isFlipped()">
             <div class="card-face card-front">
-              <span class="badge">{{ currentCard.subject }}</span>
-              <p class="card-text">{{ currentCard.front }}</p>
+              <span class="badge">{{ card.subject }}</span>
+              <p class="card-text">{{ card.front }}</p>
               <span class="hint">Cliquez pour voir la réponse</span>
             </div>
             <div class="card-face card-back">
               <span class="badge">Réponse</span>
-              <p class="card-text">{{ currentCard.back }}</p>
-              <span class="hint">Cliquez pour revenir à la question</span>
+              <p class="card-text">{{ card.back }}</p>
+              <span class="hint">Révision prévue le {{ card.dueDate | date: 'd MMM' }}</span>
             </div>
           </div>
         </button>
 
-        <div class="controls">
-          <button class="btn-paper" (click)="prev()">Précédente</button>
-          <span class="count">{{ currentIndex() + 1 }} / {{ cards().length }}</span>
-          <button class="btn-paper" (click)="next()">Suivante</button>
-        </div>
+        @if (isFlipped() && dueOnly()) {
+          <div class="grades" role="group" aria-label="Comment vous en êtes-vous souvenu ?">
+            @for (g of grades; track g.grade) {
+              <button type="button" class="btn-paper btn-sm" [class]="g.tone" (click)="review(card, g.grade)">{{ g.label }}</button>
+            }
+          </div>
+        } @else {
+          <div class="controls">
+            <button type="button" class="btn-paper" (click)="prev()">Précédente</button>
+            <span class="count">{{ currentIndex() + 1 }} / {{ cards().length }}</span>
+            <button type="button" class="btn-paper" (click)="next()">Suivante</button>
+          </div>
+        }
+      } @else {
+        <app-empty-state
+          [title]="dueOnly() ? 'Tout est révisé' : 'Aucune carte'"
+          [description]="dueOnly() ? emptyDue : emptyAll"
+        />
       }
     </div>
   `,
@@ -36,6 +99,28 @@ import { StudyService } from '../../../../core/services/study';
       flex-direction: column;
       align-items: center;
     }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+
+    .new-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+      .btn-ink { align-self: flex-start; }
+    }
+
+    .muted { color: var(--ink-soft); }
+    app-empty-state { width: 100%; }
 
     /* Fiche bristol : bandeau rouge, lignes bleues */
     .card-container {
@@ -91,7 +176,7 @@ import { StudyService } from '../../../../core/services/study';
     }
 
     .badge { align-self: flex-start; font-size: 0.85rem; font-weight: 700; color: var(--margin); }
-    .card-text { margin: 0; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.4; text-align: center; }
+    .card-text { margin: 0; font-family: var(--font-display); font-size: clamp(1.05rem, 3.5vw, 1.35rem); line-height: 1.4; text-align: center; }
     .hint { font-size: 0.8rem; color: #8a93b2; text-align: center; }
 
     .controls {
@@ -102,17 +187,67 @@ import { StudyService } from '../../../../core/services/study';
       .count { font-weight: 700; color: var(--ink-soft); min-width: 3.5rem; text-align: center; }
       .btn-paper { padding: 0.55rem 1rem; }
     }
+
+    .grades {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 2rem;
+      .bad:hover { background: var(--danger-light); }
+      .warn:hover { background: var(--highlight-soft); }
+      .ok:hover { background: var(--success-light); }
+    }
   `]
 })
 export class Flashcards {
-  studyService = inject(StudyService);
-  cards = this.studyService.flashcards;
+  private study = inject(StudyService);
+  private toast = inject(ToastService);
+  docs = inject(DocumentService);
 
+  subject = input('');
+  grades = GRADES;
+  emptyDue = "Aucune carte à revoir aujourd'hui pour cette matière. Revenez demain !";
+  emptyAll = 'Ajoutez votre première carte avec le bouton ci-dessus.';
+
+  private all = signal<Flashcard[]>([]);
+  dueOnly = signal(true);
+  loading = signal(true);
+  showForm = signal(false);
   currentIndex = signal(0);
   isFlipped = signal(false);
 
-  get currentCard() {
-    return this.cards()[this.currentIndex()];
+  private now = new Date().toISOString();
+  private inSubject = computed(() => this.all().filter(c => !this.subject() || c.subject === this.subject()));
+  dueCount = computed(() => this.inSubject().filter(c => c.dueDate <= this.now).length);
+  cards = computed(() => (this.dueOnly() ? this.inSubject().filter(c => c.dueDate <= this.now) : this.inSubject()));
+  currentCard = computed<Flashcard | undefined>(() => this.cards()[this.currentIndex()]);
+
+  form = inject(FormBuilder).nonNullable.group({
+    subject: ['', Validators.required],
+    front: ['', [Validators.required, Validators.minLength(2)]],
+    back: ['', Validators.required],
+  });
+
+  constructor() {
+    this.study.flashcards(false).subscribe({
+      next: cards => {
+        this.all.set(cards);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+    /* Revenir à la première carte quand la liste affichée change */
+    effect(() => {
+      this.subject();
+      this.dueOnly();
+      this.currentIndex.set(0);
+      this.isFlipped.set(false);
+    });
+    effect(() => {
+      const first = this.subject() || this.docs.subjects()[0]?.name;
+      if (first) this.form.controls.subject.setValue(first);
+    });
   }
 
   flip() {
@@ -127,5 +262,32 @@ export class Flashcards {
   prev() {
     this.isFlipped.set(false);
     this.currentIndex.update(i => (i - 1 + this.cards().length) % this.cards().length);
+  }
+
+  /* SM-2 côté API : la carte revient dans 1, 6, puis n × facilité jours */
+  review(card: Flashcard, grade: number) {
+    this.study.review(card.id, grade).subscribe({
+      next: updated => {
+        this.all.update(list => list.map(c => (c.id === updated.id ? updated : c)));
+        this.isFlipped.set(false);
+        if (this.currentIndex() >= this.cards().length) this.currentIndex.set(0);
+        const days = updated.interval;
+        this.toast.info(`Prochaine révision dans ${days} jour${days > 1 ? 's' : ''}.`);
+      },
+      error: err => this.toast.error(apiErrorMessage(err)),
+    });
+  }
+
+  create() {
+    if (this.form.invalid) return;
+    this.study.createFlashcard(this.form.getRawValue()).subscribe({
+      next: card => {
+        this.all.update(list => [card, ...list]);
+        this.form.patchValue({ front: '', back: '' });
+        this.form.markAsPristine();
+        this.toast.success('Carte ajoutée à vos révisions du jour.');
+      },
+      error: err => this.toast.error(apiErrorMessage(err)),
+    });
   }
 }

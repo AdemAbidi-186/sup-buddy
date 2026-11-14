@@ -1,148 +1,87 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { heroBookOpen, heroXMark, heroSparkles } from '@ng-icons/heroicons/outline';
+import { heroBookOpen, heroXMark } from '@ng-icons/heroicons/outline';
 import { ChatService } from '../../../../core/services/chat';
 
+/* Panneau latéral affichant le passage de cours cité par une réponse */
 @Component({
   selector: 'app-source-drawer',
   standalone: true,
-  imports: [NgIconComponent],
-  providers: [
-    provideIcons({ heroBookOpen, heroXMark, heroSparkles })
-  ],
+  imports: [NgIconComponent, RouterLink],
+  providers: [provideIcons({ heroBookOpen, heroXMark })],
   template: `
     @if (chatService.selectedCitation(); as source) {
-      <div class="drawer glass-drawer">
-        <div class="drawer-header">
-          <div class="title-with-icon">
-            <ng-icon name="heroBookOpen" class="header-icon"></ng-icon>
-            <h4>Source Indexée (RAG)</h4>
-          </div>
-          <button class="close-btn" (click)="chatService.closeCitationDrawer()">
-            <ng-icon name="heroXMark"></ng-icon>
+      <aside class="drawer" aria-label="Source citée">
+        <header>
+          <ng-icon name="heroBookOpen" class="icon" />
+          <h2>Source citée</h2>
+          <button type="button" class="btn-link" (click)="chatService.closeCitationDrawer()" aria-label="Fermer">
+            <ng-icon name="heroXMark" />
           </button>
-        </div>
+        </header>
 
-        <div class="drawer-content">
-          <div class="meta-tag">
-            <span class="doc-name">{{ source.documentName }}</span>
-            <span class="page-pill">Page {{ source.pageNumber }}</span>
-          </div>
+        <p class="doc">{{ source.documentName }}</p>
+        <span class="pill">Page {{ source.pageNumber }}</span>
 
-          <div class="highlight-box">
-            <p>"{{ source.highlightedText }}"</p>
-          </div>
+        <blockquote>
+          <span class="marker">{{ source.highlightedText }}</span>
+        </blockquote>
 
-          <div class="vector-info">
-            <ng-icon name="heroSparkles" class="sparkle-icon"></ng-icon>
-            <p>Extrait vectorisé avec succès et utilisé pour contextualiser la réponse générée.</p>
-          </div>
-        </div>
-      </div>
+        <p class="note">Passage retrouvé dans vos cours et utilisé pour construire la réponse.</p>
+        <a routerLink="/documents" [queryParams]="{ q: source.documentName }" class="btn-paper btn-sm">Voir le document</a>
+      </aside>
     }
   `,
   styles: [`
-    .glass-drawer {
+    .drawer {
       width: 320px;
-      background: var(--glass-bg);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
-      border-left: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg);
+      flex-shrink: 0;
+      align-self: flex-start;
+      padding: 1.25rem;
+      background: var(--sheet);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-md);
+      box-shadow: 5px 5px 0 var(--ink);
+      animation: slide 0.3s var(--ease-out);
+    }
+
+    header {
       display: flex;
-      flex-direction: column;
-      animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
 
-      .drawer-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1.25rem;
-        border-bottom: 1px solid var(--border-subtle);
-
-        .title-with-icon {
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          color: var(--primary);
-          .header-icon { font-size: 1.1rem; }
-          h4 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-main); }
-        }
-
-        .close-btn { 
-          background: var(--bg-main); 
-          border: 1px solid var(--border-subtle); 
-          border-radius: 50%;
-          width: 28px;
-          height: 28px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer; 
-          color: var(--text-muted); 
-          transition: background-color 0.2s, color 0.2s;
-          &:hover { background: var(--border-subtle); color: var(--text-main); }
-        }
-      }
-
-      .drawer-content {
-        padding: 1.25rem;
-
-        .meta-tag {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 0.8rem;
-          font-weight: 600;
-          color: var(--primary);
-          margin-bottom: 1rem;
-          background: var(--primary-light);
-          padding: 0.6rem 0.85rem;
-          border-radius: var(--radius-md);
-
-          .page-pill {
-            background: var(--primary);
-            color: white;
-            padding: 0.15rem 0.45rem;
-            border-radius: var(--radius-sm);
-            font-size: 0.7rem;
-          }
-        }
-
-        .highlight-box {
-          background: var(--surface-card);
-          border-left: 4px solid var(--primary);
-          padding: 1rem;
-          border-radius: var(--radius-md);
-          font-style: italic;
-          color: var(--text-main);
-          font-size: 0.88rem;
-          line-height: 1.6;
-          box-shadow: var(--shadow-sm);
-        }
-
-        .vector-info {
-          display: flex;
-          gap: 0.6rem;
-          margin-top: 1.5rem;
-          padding: 0.85rem;
-          background: var(--bg-main);
-          border-radius: var(--radius-md);
-          font-size: 0.78rem;
-          color: var(--text-muted);
-
-          .sparkle-icon { font-size: 1.1rem; color: var(--primary); flex-shrink: 0; }
-          p { margin: 0; line-height: 1.4; }
-        }
-      }
+      .icon { display: flex; font-size: 1.2rem; color: var(--pen); }
+      h2 { flex: 1; margin: 0; font-size: 1.15rem; color: var(--ink); }
     }
 
-    @keyframes slideInRight {
-      from { transform: translateX(100%); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
+    .doc { margin: 0 0 0.4rem; font-weight: 700; color: var(--ink); word-break: break-word; }
+
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.25rem 0 0.25rem 0.9rem;
+      border-left: 3px solid var(--margin);
+      line-height: 1.7;
     }
-  `]
+
+    .note { margin: 0 0 1rem; font-size: 0.82rem; color: var(--ink-soft); }
+
+    @keyframes slide { from { opacity: 0; transform: translateX(20px); } }
+
+    /* Sur petit écran, le panneau passe par-dessus la conversation */
+    @media (max-width: 1100px) {
+      .drawer {
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        z-index: 130;
+        width: min(360px, calc(100vw - 2rem));
+        max-height: 70vh;
+        overflow-y: auto;
+      }
+    }
+  `],
 })
 export class SourceDrawer {
   chatService = inject(ChatService);

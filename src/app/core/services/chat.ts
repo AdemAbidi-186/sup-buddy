@@ -1,58 +1,74 @@
-import { Injectable, signal } from '@angular/core';
-import { ChatMessage, Citation } from '../models/chat.model';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, finalize, tap } from 'rxjs';
+import { API_URL } from '../api';
+import { ChatMessage, Citation, Conversation, ConversationSummary } from '../models/api.models';
 
-@Injectable({
-  providedIn: 'root'
-})
+const WELCOME: ChatMessage = {
+  id: 'welcome',
+  sender: 'assistant',
+  content:
+    "Bonjour ! Posez-moi une question sur vos cours indexés. Chaque réponse cite le document et la page d'où elle vient ; choisissez une matière ou un document pour restreindre la recherche.",
+  timestamp: new Date().toISOString(),
+};
+
+@Injectable({ providedIn: 'root' })
 export class ChatService {
-  activeScope = signal<string>('all');
-  selectedCitation = signal<Citation | null>(null);
-  isGenerating = signal<boolean>(false);
+  private http = inject(HttpClient);
 
-  messages = signal<ChatMessage[]>([
-    {
-      id: '1',
-      sender: 'assistant',
-      content: 'Bonjour ! Je suis votre assistant Sup\'Buddy RAG. Posez-moi une question sur vos cours indexés ou sélectionnez un document spécifique.',
-      timestamp: new Date()
-    }
-  ]);
+  readonly conversations = signal<ConversationSummary[]>([]);
+  readonly active = signal<Conversation | null>(null);
+  readonly messages = signal<ChatMessage[]>([WELCOME]);
+  readonly activeScope = signal('all');
+  readonly selectedCitation = signal<Citation | null>(null);
+  readonly isGenerating = signal(false);
 
-  sendMessage(content: string) {
-    const userMsg: ChatMessage = {
-      id: Date.now().toString(),
-      sender: 'user',
-      content,
-      timestamp: new Date()
-    };
+  loadConversations(q?: string): Observable<ConversationSummary[]> {
+    const params = q ? new HttpParams().set('q', q) : undefined;
+    return this.http.get<ConversationSummary[]>(`${API_URL}/chats`, { params }).pipe(tap(list => this.conversations.set(list)));
+  }
 
-    this.messages.update(prev => [...prev, userMsg]);
+  open(id: string) {
+    this.http.get<Conversation>(`${API_URL}/chats/${id}`).subscribe(c => this.setActive(c));
+  }
+
+  newConversation() {
+    this.active.set(null);
+    this.messages.set([WELCOME]);
+    this.selectedCitation.set(null);
+  }
+
+  /* Affiche tout de suite la question, puis remplace par la conversation renvoyée par l'API */
+  send(content: string): Observable<Conversation> {
+    const pending: ChatMessage = { id: `pending-${Date.now()}`, sender: 'user', content, timestamp: new Date().toISOString() };
+    this.messages.update(list => [...list, pending]);
     this.isGenerating.set(true);
 
-    setTimeout(() => {
-      const isMath = content.toLowerCase().includes('math') || content.toLowerCase().includes('matrice') || content.toLowerCase().includes('convergence');
-      
-      const assistantMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        sender: 'assistant',
-        content: isMath 
-          ? `D'après le cours de Mathématiques, la convergence uniforme garantit la continuité de la fonction limite. Voici un extrait clé du théorème.`
-          : `Selon le document d'étude, les principes fondamentaux s'appliquent à tous les systèmes fermés.`,
-        sources: [
-          { 
-            documentName: isMath ? 'Analyse_Maths_Ch1.pdf' : 'Physique_Thermodynamique.pdf', 
-            pageNumber: isMath ? 4 : 12, 
-            highlightedText: isMath 
-              ? 'Théorème 2.1: Si (fn) converge uniformément vers f sur I, et si chaque fn est continue, alors f est continue sur I.' 
-              : 'Énoncé du Premier Principe: ΔU = W + Q où U représente l\'énergie interne.' 
-          }
-        ],
-        timestamp: new Date()
-      };
-      
-      this.messages.update(prev => [...prev, assistantMsg]);
-      this.isGenerating.set(false);
-    }, 1500);
+    return this.http
+      .post<Conversation>(`${API_URL}/chats/ask`, { content, scope: this.activeScope(), conversationId: this.active()?.id })
+      .pipe(
+        tap({
+          next: c => {
+            this.setActive(c);
+            this.loadConversations().subscribe();
+          },
+          error: () => this.messages.update(list => list.filter(m => m.id !== pending.id)),
+        }),
+        finalize(() => this.isGenerating.set(false)),
+      );
+  }
+
+  remove(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/chats/${id}`).pipe(
+      tap(() => {
+        this.conversations.update(list => list.filter(c => c.id !== id));
+        if (this.active()?.id === id) this.newConversation();
+      }),
+    );
+  }
+
+  exportMarkdown(id: string): Observable<string> {
+    return this.http.get(`${API_URL}/chats/${id}/export`, { responseType: 'text' });
   }
 
   inspectCitation(citation: Citation) {
@@ -61,5 +77,11 @@ export class ChatService {
 
   closeCitationDrawer() {
     this.selectedCitation.set(null);
+  }
+
+  private setActive(c: Conversation) {
+    this.active.set(c);
+    this.messages.set([WELCOME, ...c.messages]);
+    this.activeScope.set(c.scope);
   }
 }

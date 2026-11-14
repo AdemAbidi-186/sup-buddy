@@ -1,9 +1,11 @@
-import { RenderMode, ServerRoute } from "@angular/ssr";
+import { RenderMode, ServerRoute } from '@angular/ssr';
 
+/*
+ * Les pages publiques sont pré-rendues. L'espace étudiant dépend du jeton stocké
+ * dans le navigateur : il est rendu côté client uniquement.
+ */
 export const serverRoutes: ServerRoute[] = [
-  { path: "", renderMode: RenderMode.Prerender },
-  { path: "dashboard", renderMode: RenderMode.Server },
-  { path: "assistant", renderMode: RenderMode.Client },
-  { path: "documents", renderMode: RenderMode.Client },
-  { path: "**", renderMode: RenderMode.Server }
+  { path: '', renderMode: RenderMode.Prerender },
+  { path: 'contact', renderMode: RenderMode.Prerender },
+  { path: '**', renderMode: RenderMode.Client },
 ];

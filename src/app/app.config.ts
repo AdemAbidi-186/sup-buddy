@@ -1,32 +1,17 @@
-import { ApplicationConfig } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { ApplicationConfig, LOCALE_ID } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import localeFr from '@angular/common/locales/fr';
 import { routes } from './app.routes';
-import { provideIcons } from '@ng-icons/core';
-import { 
-  heroChartBarSquare, 
-  heroCpuChip, 
-  heroFolderOpen, 
-  heroAcademicCap, 
-  heroArrowTrendingUp, 
-  heroShieldCheck,
-  heroArrowRightOnRectangle,
-  heroMagnifyingGlass,
-  heroFire
-} from '@ng-icons/heroicons/outline';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
+
+registerLocaleData(localeFr);
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes),
-    provideIcons({
-      heroChartBarSquare,
-      heroCpuChip,
-      heroFolderOpen,
-      heroAcademicCap,
-      heroArrowTrendingUp,
-      heroShieldCheck,
-      heroArrowRightOnRectangle,
-      heroMagnifyingGlass,
-      heroFire
-    })
-  ]
+    provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    { provide: LOCALE_ID, useValue: 'fr-FR' },
+  ],
 };

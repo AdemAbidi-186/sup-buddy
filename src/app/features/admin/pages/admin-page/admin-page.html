@@ -1,1 +1,150 @@
-<p>admin-page works!</p>
+<header class="page-header">
+  <div>
+    <h1>Administration</h1>
+    <p class="subtitle">Comptes, matières, messages reçus et état des services.</p>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections d'administration">
+  <button type="button" role="tab" [class.active]="tab() === 'users'" [attr.aria-selected]="tab() === 'users'" (click)="tab.set('users')">
+    <ng-icon name="heroUsers" /> Utilisateurs ({{ users().length }})
+  </button>
+  <button type="button" role="tab" [class.active]="tab() === 'subjects'" [attr.aria-selected]="tab() === 'subjects'" (click)="tab.set('subjects')">
+    <ng-icon name="heroSwatch" /> Matières
+  </button>
+  <button type="button" role="tab" [class.active]="tab() === 'messages'" [attr.aria-selected]="tab() === 'messages'" (click)="tab.set('messages')">
+    <ng-icon name="heroEnvelope" /> Messages ({{ messages().length }})
+  </button>
+  <button type="button" role="tab" [class.active]="tab() === 'system'" [attr.aria-selected]="tab() === 'system'" (click)="tab.set('system')">
+    <ng-icon name="heroServerStack" /> Système
+  </button>
+</nav>
+
+<div class="panel" role="tabpanel">
+  @switch (tab()) {
+    @case ('users') {
+      <div class="sheet table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nom</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Inscrit le</th>
+              <th scope="col">Activité</th>
+              <th scope="col">Rôle</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of users(); track u.id) {
+              <tr>
+                <td data-label="Nom"><strong>{{ u.fullName }}</strong></td>
+                <td data-label="E-mail">{{ u.email }}</td>
+                <td data-label="Inscrit le">{{ u.createdAt | date: 'd MMM y' }}</td>
+                <td data-label="Activité">{{ u.conversations }} conv. · {{ u.questionsAnswered }} rép.</td>
+                <td data-label="Rôle">
+                  @if (u.id === auth.currentUser()?.id) {
+                    <span class="pill ok">Vous</span>
+                  } @else {
+                    <select class="select" [ngModel]="u.role" (ngModelChange)="setRole(u, $event)" [attr.aria-label]="'Rôle de ' + u.fullName">
+                      <option value="student">Étudiant</option>
+                      <option value="admin">Administrateur</option>
+                    </select>
+                  }
+                </td>
+                <td>
+                  @if (u.id !== auth.currentUser()?.id) {
+                    <button type="button" class="btn-link danger" (click)="removeUser(u)" [attr.aria-label]="'Supprimer ' + u.fullName">
+                      <ng-icon name="heroTrash" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @case ('subjects') {
+      <div class="subjects">
+        <ul class="sheet subject-list">
+          @for (s of docs.subjects(); track s.id) {
+            <li>
+              <span class="swatch" [style.background]="s.color"></span>
+              <span class="name">{{ s.name }}</span>
+              <span class="pill">{{ s.documentCount }} doc.</span>
+              <button type="button" class="btn-link danger" (click)="removeSubject(s.id, s.name)" [attr.aria-label]="'Supprimer ' + s.name">
+                <ng-icon name="heroTrash" />
+              </button>
+            </li>
+          }
+        </ul>
+
+        <form class="sheet" [formGroup]="subjectForm" (ngSubmit)="addSubject()" novalidate>
+          <h2>Nouvelle matière</h2>
+          <div class="form-field">
+            <label for="subject-name">Nom</label>
+            <input id="subject-name" class="input" formControlName="name" [class.invalid]="subjectForm.controls.name.invalid && subjectForm.controls.name.touched" />
+            @if (subjectForm.controls.name.invalid && subjectForm.controls.name.touched) {
+              <p class="field-error">Entre 2 et 60 caractères.</p>
+            }
+          </div>
+          <div class="form-field">
+            <label for="subject-color">Couleur</label>
+            <input id="subject-color" type="color" class="color" formControlName="color" />
+          </div>
+          <button type="submit" class="btn-ink btn-sm">Ajouter</button>
+        </form>
+      </div>
+    }
+
+    @case ('messages') {
+      <div class="messages">
+        @for (m of messages(); track m.id) {
+          <article class="sheet message">
+            <header>
+              <strong>{{ m.name }}</strong>
+              <a [href]="'mailto:' + m.email">{{ m.email }}</a>
+              <span class="pill">{{ m.subject }}</span>
+              <time>{{ m.receivedAt | date: 'd MMM y, HH:mm' }}</time>
+            </header>
+            <p>{{ m.message }}</p>
+          </article>
+        } @empty {
+          <p class="muted">Aucun message reçu via le formulaire de contact.</p>
+        }
+      </div>
+    }
+
+    @case ('system') {
+      @if (status(); as s) {
+        <div class="system">
+          <div class="sheet stat">
+            <span class="label">API</span>
+            <span class="value"><span class="dot ok"></span>En ligne</span>
+            <span class="meta">depuis {{ uptime(s.uptimeSeconds) }} · {{ s.memoryMb }} Mo</span>
+          </div>
+          <div class="sheet stat">
+            <span class="label">Service IA (FastAPI)</span>
+            <span class="value"><span class="dot" [class.ok]="s.aiService === 'up'"></span>{{ s.aiService === 'up' ? 'Joignable' : 'Arrêté' }}</span>
+            <span class="meta">Mode RAG : {{ s.ragMode === 'live' ? 'service IA' : 'recherche locale (BM25)' }}</span>
+          </div>
+          <div class="sheet stat">
+            <span class="label">Index</span>
+            <span class="value">{{ s.counts.passages }}</span>
+            <span class="meta">passages · {{ s.counts.indexedDocuments }}/{{ s.counts.documents }} documents indexés</span>
+          </div>
+          <div class="sheet stat">
+            <span class="label">Utilisation</span>
+            <span class="value">{{ s.counts.users }}</span>
+            <span class="meta">comptes · {{ s.counts.conversations }} conversations · {{ s.counts.quizQuestions }} questions</span>
+          </div>
+        </div>
+        <button type="button" class="btn-paper btn-sm refresh" (click)="refreshStatus()">
+          <ng-icon name="heroArrowPath" /> Actualiser
+        </button>
+      }
+    }
+  }
+</div>

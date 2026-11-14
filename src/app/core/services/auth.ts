@@ -1,37 +1,84 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { User } from '../models/user.model';
+import { Observable, tap } from 'rxjs';
+import { API_URL } from '../api';
+import { Session, User } from '../models/api.models';
 
-@Injectable({
-  providedIn: 'root'
-})
+const STORAGE_KEY = 'supbuddy.session';
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  currentUser = signal<User | null>({
-    id: 'u1',
-    fullName: 'Alexandre Dupont',
-    email: 'alex@supbuddy.fr',
-    role: 'student',
-    streakDays: 5
-  });
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  isLoggedIn = computed(() => this.currentUser() !== null);
-  isAdmin = computed(() => this.currentUser()?.role === 'admin');
+  private readonly token = signal<string | null>(null);
+  readonly currentUser = signal<User | null>(null);
+  readonly isLoggedIn = computed(() => this.currentUser() !== null);
+  readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
 
-  constructor(private router: Router) {}
+  constructor() {
+    const saved = this.read();
+    if (saved) {
+      this.token.set(saved.token);
+      this.currentUser.set(saved.user);
+      /* Rafraîchit le profil (série de jours, rôle) sans bloquer l'affichage.
+         Différé : l'intercepteur injecte ce service, qui doit d'abord finir sa construction. */
+      queueMicrotask(() =>
+        this.http.get<User>(`${API_URL}/users/me`).subscribe({ next: user => this.store({ token: saved.token, user }), error: () => {} }),
+      );
+    }
+  }
 
-  login(email: string, role: 'student' | 'admin' = 'student') {
-    this.currentUser.set({
-      id: role === 'admin' ? 'u2' : 'u1',
-      fullName: role === 'admin' ? 'Admin SupBuddy' : 'Alexandre Dupont',
-      email,
-      role,
-      streakDays: 5
-    });
-    this.router.navigate(['/dashboard']);
+  getToken() {
+    return this.token();
+  }
+
+  login(email: string, password: string): Observable<Session> {
+    return this.http.post<Session>(`${API_URL}/auth/login`, { email, password }).pipe(tap(s => this.store(s)));
+  }
+
+  register(fullName: string, email: string, password: string): Observable<Session> {
+    return this.http.post<Session>(`${API_URL}/auth/register`, { fullName, email, password }).pipe(tap(s => this.store(s)));
+  }
+
+  updateProfile(fullName: string): Observable<User> {
+    return this.http.patch<User>(`${API_URL}/users/me`, { fullName }).pipe(tap(user => this.store({ token: this.token()!, user })));
   }
 
   logout() {
+    this.token.set(null);
     this.currentUser.set(null);
+    if (this.isBrowser) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        /* stockage indisponible : rien à effacer */
+      }
+    }
     this.router.navigate(['/login']);
+  }
+
+  private store(session: Session) {
+    this.token.set(session.token);
+    this.currentUser.set(session.user);
+    if (!this.isBrowser) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } catch {
+      /* navigation privée : la session reste valable jusqu'au rechargement */
+    }
+  }
+
+  private read(): Session | null {
+    if (!this.isBrowser) return null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as Session) : null;
+    } catch {
+      return null;
+    }
   }
 }

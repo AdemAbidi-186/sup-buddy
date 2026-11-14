@@ -2,11 +2,12 @@
   "name": "supbuddy-frontend",
   "version": "0.0.0",
   "scripts": {
-    "ng": "ng",
+    "setup": "npm install && npm --prefix backend install",
     "start": "ng serve",
-    "build": "ng build",
+    "api": "npm --prefix backend run start:dev",
+    "build": "ng build && npm --prefix backend run build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "ng test --watch=false && npm --prefix backend test",
     "serve:ssr:supbuddy-frontend": "node dist/supbuddy-frontend/server/server.mjs"
   },
   "private": true,

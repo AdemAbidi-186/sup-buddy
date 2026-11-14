@@ -1,12 +1,23 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
+import { apiErrorMessage } from '../../../../core/api';
+import { AnswerResult, QuizQuestion } from '../../../../core/models/api.models';
 import { StudyService } from '../../../../core/services/study';
+import { ToastService } from '../../../../core/services/toast';
+import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+
+const QUIZ_LENGTH = 5;
 
 @Component({
   selector: 'app-quiz-qcm',
   standalone: true,
+  imports: [EmptyState],
   template: `
     <div class="quiz-card">
-      @if (currentIndex() < questions().length) {
+      @if (loading()) {
+        <p class="loading">Préparation du quiz…</p>
+      } @else if (questions().length === 0) {
+        <app-empty-state title="Aucune question" description="Il n'y a pas encore de question pour cette matière." />
+      } @else if (currentIndex() < questions().length) {
         <div class="header">
           <span class="progress">Question {{ currentIndex() + 1 }} sur {{ questions().length }}</span>
           <span class="source-badge">{{ currentQuestion.sourceDoc }}, p. {{ currentQuestion.sourcePage }}</span>
@@ -24,8 +35,8 @@ import { StudyService } from '../../../../core/services/study';
                 <button
                   class="option-btn"
                   [class.selected]="selectedAnswer() === $index"
-                  [class.correct]="submitted() && $index === q.correctAnswerIndex"
-                  [class.wrong]="submitted() && selectedAnswer() === $index && $index !== q.correctAnswerIndex"
+                  [class.correct]="result()?.correctAnswerIndex === $index"
+                  [class.wrong]="result() && selectedAnswer() === $index && !result()!.correct"
                   [disabled]="submitted()"
                   (click)="selectOption($index)">
                   <span class="letter">{{ letters[$index] }}</span>
@@ -34,10 +45,10 @@ import { StudyService } from '../../../../core/services/study';
               }
             </div>
 
-            @if (submitted()) {
-              <div class="explanation-box" [class.is-correct]="selectedAnswer() === q.correctAnswerIndex">
-                <strong>{{ selectedAnswer() === q.correctAnswerIndex ? 'Bonne réponse.' : 'Pas tout à fait.' }}</strong>
-                <p>{{ q.explanation }}</p>
+            @if (result(); as r) {
+              <div class="explanation-box" [class.is-correct]="r.correct" role="status">
+                <strong>{{ r.correct ? 'Bonne réponse.' : 'Pas tout à fait.' }}</strong>
+                <p>{{ r.explanation }}</p>
               </div>
             }
           </div>
@@ -45,17 +56,17 @@ import { StudyService } from '../../../../core/services/study';
 
         <div class="actions">
           @if (!submitted()) {
-            <button class="btn-ink" [disabled]="selectedAnswer() === null" (click)="submit()">Valider ma réponse</button>
+            <button class="btn-ink" [disabled]="selectedAnswer() === null || checking()" (click)="submit()">Valider ma réponse</button>
           } @else {
-            <button class="btn-ink" (click)="next()">Question suivante</button>
+            <button class="btn-ink" (click)="next()">{{ currentIndex() + 1 < questions().length ? 'Question suivante' : 'Voir mon score' }}</button>
           }
         </div>
       } @else {
         <div class="completed-state">
           <p class="score"><span class="marker">{{ score() }} / {{ questions().length }}</span></p>
           <h2>Quiz terminé</h2>
-          <p>Les questions ratées reviendront dans votre prochaine session.</p>
-          <button class="btn-paper" (click)="reset()">Refaire le quiz</button>
+          <p>Votre score est enregistré : les notions ratées remontent dans « À retravailler ».</p>
+          <button class="btn-paper" (click)="load()">Nouveau quiz</button>
         </div>
       }
     </div>
@@ -186,7 +197,7 @@ import { StudyService } from '../../../../core/services/study';
     }
 
     .actions { display: flex; justify-content: flex-end; }
-    .btn-ink:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .loading { margin: 0; color: var(--ink-soft); }
 
     .completed-state {
       text-align: center;
@@ -198,40 +209,85 @@ import { StudyService } from '../../../../core/services/study';
   `]
 })
 export class QuizQcm {
-  studyService = inject(StudyService);
-  questions = this.studyService.quizQuestions;
+  private study = inject(StudyService);
+  private toast = inject(ToastService);
+
+  subject = input('');
   letters = 'ABCDEF';
 
+  questions = signal<QuizQuestion[]>([]);
+  loading = signal(true);
   currentIndex = signal(0);
   selectedAnswer = signal<number | null>(null);
+  result = signal<AnswerResult | null>(null);
   submitted = signal(false);
+  checking = signal(false);
   score = signal(0);
+
+  constructor() {
+    /* Un nouveau quiz est tiré à chaque changement de matière */
+    effect(() => {
+      this.subject();
+      this.load();
+    });
+  }
 
   get currentQuestion() {
     return this.questions()[this.currentIndex()];
+  }
+
+  load() {
+    this.loading.set(true);
+    this.study.quiz(this.subject(), QUIZ_LENGTH).subscribe({
+      next: q => {
+        this.questions.set(q);
+        this.reset();
+        this.loading.set(false);
+      },
+      error: err => {
+        this.loading.set(false);
+        this.toast.error(apiErrorMessage(err, 'Impossible de charger le quiz.'));
+      },
+    });
   }
 
   selectOption(index: number) {
     this.selectedAnswer.set(index);
   }
 
+  /* La correction vient de l'API : la bonne réponse n'est jamais envoyée avant */
   submit() {
-    if (this.selectedAnswer() === null) return;
-    this.submitted.set(true);
-    if (this.selectedAnswer() === this.currentQuestion.correctAnswerIndex) {
-      this.score.update(s => s + 1);
-    }
+    const answer = this.selectedAnswer();
+    if (answer === null) return;
+    this.checking.set(true);
+    this.study.answer(this.currentQuestion.id, answer).subscribe({
+      next: r => {
+        this.result.set(r);
+        this.submitted.set(true);
+        this.checking.set(false);
+        if (r.correct) this.score.update(s => s + 1);
+      },
+      error: err => {
+        this.checking.set(false);
+        this.toast.error(apiErrorMessage(err));
+      },
+    });
   }
 
   next() {
     this.selectedAnswer.set(null);
+    this.result.set(null);
     this.submitted.set(false);
     this.currentIndex.update(i => i + 1);
+    if (this.currentIndex() === this.questions().length) {
+      this.study.finishQuiz(this.subject(), this.score(), this.questions().length).subscribe();
+    }
   }
 
-  reset() {
+  private reset() {
     this.currentIndex.set(0);
     this.selectedAnswer.set(null);
+    this.result.set(null);
     this.submitted.set(false);
     this.score.set(0);
   }

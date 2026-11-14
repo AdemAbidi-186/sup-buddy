@@ -1,1 +1,94 @@
-<p>documents-page works!</p>
+<div class="docs-page">
+  <header class="page-header">
+    <div>
+      <h1>Mes cours</h1>
+      <p class="subtitle">Importez vos supports : une fois indexés, l'assistant peut y chercher et citer la page exacte.</p>
+    </div>
+  </header>
+
+  <section class="sheet upload" aria-labelledby="upload-title">
+    <h2 id="upload-title" class="sr-only">Importer un cours</h2>
+    <div class="form-field subject">
+      <label for="upload-subject">Matière</label>
+      <select id="upload-subject" class="select" [ngModel]="uploadSubject()" (ngModelChange)="uploadSubject.set($event)">
+        <option value="" disabled>Choisir…</option>
+        @for (s of docService.subjects(); track s.id) {
+          <option [value]="s.name">{{ s.name }}</option>
+        }
+      </select>
+    </div>
+
+    <label
+      class="drop-zone"
+      [class.dragging]="dragging()"
+      [class.busy]="uploading()"
+      (dragover)="$event.preventDefault(); dragging.set(true)"
+      (dragleave)="dragging.set(false)"
+      (drop)="onDrop($event)"
+    >
+      <input #fileInput type="file" [accept]="accept" (change)="onFileSelected(fileInput)" class="sr-only" />
+      <ng-icon [name]="uploading() ? 'heroArrowPath' : 'heroArrowUpTray'" class="drop-icon" [class.spin]="uploading()" />
+      <span class="drop-title">{{ uploading() ? 'Envoi en cours…' : 'Glissez un fichier ici ou cliquez pour parcourir' }}</span>
+      <span class="drop-hint">PDF, TXT, MD, DOCX, PPTX · {{ maxMb }} Mo maximum</span>
+    </label>
+  </section>
+
+  <div class="toolbar">
+    <label class="search">
+      <ng-icon name="heroMagnifyingGlass" />
+      <input type="search" placeholder="Filtrer par titre" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Filtrer par titre" />
+    </label>
+    <div class="chips" role="group" aria-label="Filtrer par matière">
+      <button type="button" [class.active]="!subjectFilter()" (click)="subjectFilter.set('')">Toutes</button>
+      @for (s of docService.subjects(); track s.id) {
+        <button type="button" [class.active]="subjectFilter() === s.name" (click)="subjectFilter.set(s.name)">
+          <span class="dot" [style.background]="s.color"></span>{{ s.name }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <p class="count" aria-live="polite">{{ filtered().length }} document{{ filtered().length > 1 ? 's' : '' }}</p>
+
+  <div class="docs-grid">
+    @for (doc of filtered(); track doc.id) {
+      <article class="doc-card">
+        <div class="doc-head">
+          <ng-icon name="heroDocumentText" class="doc-icon" />
+          @switch (doc.status) {
+            @case ('indexed') { <span class="pill ok"><ng-icon name="heroCheckCircle" /> Indexé</span> }
+            @case ('processing') { <span class="pill warn"><ng-icon name="heroArrowPath" class="spin" /> Indexation…</span> }
+            @default { <span class="pill bad"><ng-icon name="heroExclamationTriangle" /> Erreur</span> }
+          }
+        </div>
+        <h2 class="doc-title" [title]="doc.title">{{ doc.title }}</h2>
+        <p class="meta">{{ doc.subject }}</p>
+        <p class="meta faint">{{ doc.pageCount }} p. · {{ size(doc.sizeBytes) }} ·{{ doc.uploadedAt | date: 'd MMM y' }}</p>
+
+        <div class="doc-actions">
+          <button type="button" class="btn-link" [disabled]="doc.status !== 'indexed'" (click)="ask(doc)">
+            <ng-icon name="heroChatBubbleLeftRight" /> Interroger
+          </button>
+          <a class="btn-link" routerLink="/study" [queryParams]="{ tab: 'summary', doc: doc.id }">
+            <ng-icon name="heroQueueList" /> Fiche
+          </a>
+          @if (auth.isAdmin()) {
+            <button type="button" class="btn-link danger" (click)="remove(doc)" [attr.aria-label]="'Supprimer ' + doc.title">
+              <ng-icon name="heroTrash" />
+            </button>
+          }
+        </div>
+      </article>
+    } @empty {
+      @if (!docService.loading()) {
+        <app-empty-state
+          class="span-all"
+          title="Aucun document"
+          description="Aucun cours ne correspond à ces filtres."
+          actionLabel="Réinitialiser les filtres"
+          (action)="resetFilters()"
+        />
+      }
+    }
+  </div>
+</div>

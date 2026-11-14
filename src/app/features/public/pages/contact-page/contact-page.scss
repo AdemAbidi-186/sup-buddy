@@ -1,0 +1,52 @@
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vh, 3.5rem) 0 clamp(3rem, 8vh, 5rem);
+}
+
+.intro {
+  h1 { margin: 0; font-size: clamp(2rem, 4.5vw, 3rem); color: var(--ink); }
+  .lede { margin: 1.25rem 0 1.75rem; font-size: 1.08rem; color: var(--ink-soft); line-height: 1.65; max-width: 46ch; }
+}
+
+.facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+
+  li { display: flex; align-items: center; gap: 0.65rem; color: var(--ink); }
+  ng-icon { display: flex; font-size: 1.25rem; color: var(--pen); flex-shrink: 0; }
+}
+
+.form-sheet {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-top: 4px solid var(--margin);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+form { display: flex; flex-direction: column; gap: 1.15rem; }
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.hint.low { color: var(--warning-ink); }
+
+form > .btn-ink { align-self: flex-start; }
+
+@media (max-width: 860px) {
+  .contact { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+  .row { grid-template-columns: 1fr; }
+}

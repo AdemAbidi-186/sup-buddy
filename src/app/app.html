@@ -1,17 +1,20 @@
 @if (isPublicPage()) {
-  <router-outlet></router-outlet>
+  <router-outlet />
 } @else {
   <div class="app-layout">
-    <!-- Sidebar Fixe à gauche -->
-    <app-sidebar class="fixed-sidebar"></app-sidebar>
+    <app-sidebar class="fixed-sidebar" [class.open]="menuOpen()" (close)="menuOpen.set(false)" />
+    @if (menuOpen()) {
+      <div class="backdrop" (click)="menuOpen.set(false)" aria-hidden="true"></div>
+    }
 
-    <!-- Contenu de droite (Navbar + Pages) -->
     <div class="main-wrapper grid-paper">
-      <app-navbar-public class="sticky-navbar"></app-navbar-public>
+      <app-navbar-public class="sticky-navbar" (toggleMenu)="menuOpen.set(!menuOpen())" />
 
-      <main class="page-content">
-        <router-outlet></router-outlet>
+      <main class="page-content" id="contenu">
+        <router-outlet />
       </main>
     </div>
   </div>
 }
+
+<app-toaster />

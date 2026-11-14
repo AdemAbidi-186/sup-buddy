@@ -1,14 +1,5 @@
-<div class="home grid-paper">
-  <header class="home-nav">
-    <a routerLink="/" class="brand">
-      <span class="logo-mark" aria-hidden="true">S</span>
-      <span>Sup'Buddy</span>
-    </a>
-    <nav class="home-links">
-      <a href="#methode">Comment ça marche</a>
-      <a routerLink="/login" class="btn-paper">Se connecter</a>
-    </nav>
-  </header>
+<app-public-shell>
+  
 
   <section class="hero">
     <div class="hero-copy">
@@ -18,11 +9,11 @@
         puis vous entraîne avec des QCM et des flashcards tirés des mêmes chapitres.
       </p>
       <div class="hero-actions">
-        <a routerLink="/login" class="btn-ink">
+        <a routerLink="/register" class="btn-ink">
           <ng-icon name="heroDocumentPlus"></ng-icon>
           Importer un premier cours
         </a>
-        <a routerLink="/login" class="btn-paper">
+        <a routerLink="/assistant" class="btn-paper">
           <ng-icon name="heroChatBubbleLeftRight"></ng-icon>
           Poser une question
         </a>
@@ -82,9 +73,4 @@
       </li>
     </ol>
   </section>
-
-  <footer class="home-footer">
-    <span>Sup'Buddy, projet web étudiant</span>
-    <a routerLink="/login">Ouvrir mon espace</a>
-  </footer>
-</div>
+</app-public-shell>

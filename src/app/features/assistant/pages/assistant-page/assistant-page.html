@@ -1,1 +1,117 @@
-<p>assistant-page works!</p>
+<div class="assistant-layout">
+  <aside class="history" [class.open]="showHistory()" aria-label="Conversations">
+    <button type="button" class="btn-ink btn-sm new" (click)="newConversation()">
+      <ng-icon name="heroPlus" /> Nouvelle conversation
+    </button>
+    <ul>
+      @for (conv of chat.conversations(); track conv.id) {
+        <li [class.active]="chat.active()?.id === conv.id">
+          <button type="button" class="conv" (click)="open(conv.id)">
+            <span class="title">{{ conv.title }}</span>
+            <span class="date">{{ conv.updatedAt | date: 'd MMM, HH:mm' }}</span>
+          </button>
+          <button type="button" class="btn-link danger" (click)="remove(conv.id, conv.title)" [attr.aria-label]="'Supprimer ' + conv.title">
+            <ng-icon name="heroTrash" />
+          </button>
+        </li>
+      } @empty {
+        <li class="empty">Vos conversations apparaîtront ici.</li>
+      }
+    </ul>
+  </aside>
+
+  <section class="chat sheet" aria-label="Conversation avec l'assistant">
+    <header class="chat-header">
+      <button type="button" class="btn-link history-toggle" (click)="showHistory.set(!showHistory())" [attr.aria-expanded]="showHistory()">
+        <ng-icon name="heroChatBubbleLeftRight" /> Conversations
+      </button>
+
+      <label class="scope">
+        <span>Chercher dans</span>
+        <select class="select" [ngModel]="chat.activeScope()" (ngModelChange)="chat.activeScope.set($event)">
+          <option value="all">Tous les cours</option>
+          <optgroup label="Matières">
+            @for (s of docs.subjects(); track s.id) {
+              <option [value]="s.name">{{ s.name }}</option>
+            }
+          </optgroup>
+          <optgroup label="Un document">
+            @for (d of docs.documents(); track d.id) {
+              @if (d.status === 'indexed') {
+                <option [value]="d.id">{{ d.title }}</option>
+              }
+            }
+          </optgroup>
+        </select>
+      </label>
+
+      @if (chat.active()) {
+        <button type="button" class="btn-link" (click)="export()" title="Exporter en Markdown">
+          <ng-icon name="heroArrowDownTray" /> <span class="hide-sm">Exporter</span>
+        </button>
+      }
+    </header>
+
+    <div class="messages" #messageList aria-live="polite">
+      @for (msg of chat.messages(); track msg.id) {
+        <article class="message" [class.user]="msg.sender === 'user'">
+          <div class="avatar" aria-hidden="true">
+            <ng-icon [name]="msg.sender === 'user' ? 'heroUser' : 'heroSparkles'" />
+          </div>
+          <div class="bubble">
+            <span class="sr-only">{{ msg.sender === 'user' ? 'Vous' : 'Assistant' }} :</span>
+            <p class="content">{{ msg.content }}</p>
+            @if (msg.sources?.length) {
+              <div class="sources">
+                <span class="sources-label">Sources</span>
+                @for (cite of msg.sources; track $index) {
+                  <button type="button" class="citation" (click)="chat.inspectCitation(cite)">
+                    <ng-icon name="heroBookOpen" />
+                    {{ cite.documentName }}, p. {{ cite.pageNumber }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </article>
+      }
+
+      @if (chat.isGenerating()) {
+        <article class="message">
+          <div class="avatar" aria-hidden="true"><ng-icon name="heroSparkles" /></div>
+          <div class="bubble typing" aria-label="L'assistant cherche dans vos cours"><span></span><span></span><span></span></div>
+        </article>
+      }
+
+      @if (!chat.active() && !chat.isGenerating()) {
+        <div class="suggestions">
+          <span>Pour commencer :</span>
+          @for (s of suggestions; track s) {
+            <button type="button" class="btn-paper btn-sm" (click)="send(s)">{{ s }}</button>
+          }
+        </div>
+      }
+    </div>
+
+    <form class="composer" (ngSubmit)="send()">
+      <label class="sr-only" for="question">Votre question</label>
+      <textarea
+        #questionBox
+        id="question"
+        rows="1"
+        class="textarea"
+        placeholder="Posez une question sur vos cours… (Maj+Entrée pour un saut de ligne)"
+        [value]="draft()"
+        (input)="draft.set($any($event.target).value)"
+        name="question"
+        maxlength="2000"
+        (keydown)="onKeydown($event)"
+      ></textarea>
+      <button type="submit" class="btn-ink send" [disabled]="draft().trim().length < 2 || chat.isGenerating()" aria-label="Envoyer">
+        <ng-icon name="heroPaperAirplane" />
+      </button>
+    </form>
+  </section>
+
+  <app-source-drawer />
+</div>

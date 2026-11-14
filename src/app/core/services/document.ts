@@ -1,50 +1,67 @@
-import { Injectable, signal } from '@angular/core';
-import { CourseDocument } from '../models/document.model';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+import { API_URL } from '../api';
+import { CourseDocument, Subject } from '../models/api.models';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class DocumentService {
-  documents = signal<CourseDocument[]>([
-    {
-      id: 'doc-1',
-      title: 'Analyse_Maths_Ch1.pdf',
-      subject: 'Mathématiques',
-      pageCount: 14,
-      uploadedAt: new Date(),
-      status: 'indexed'
-    },
-    {
-      id: 'doc-2',
-      title: 'Physique_Thermodynamique.pdf',
-      subject: 'Physique',
-      pageCount: 28,
-      uploadedAt: new Date(),
-      status: 'indexed'
-    }
-  ]);
+  private http = inject(HttpClient);
+  private pollTimer?: ReturnType<typeof setTimeout>;
 
-  uploadDocument(file: File, subject: string) {
-    const newDoc: CourseDocument = {
-      id: `doc-${Date.now()}`,
-      title: file.name,
-      subject: subject || 'Général',
-      pageCount: Math.floor(Math.random() * 20) + 5,
-      uploadedAt: new Date(),
-      status: 'processing'
-    };
+  readonly documents = signal<CourseDocument[]>([]);
+  readonly subjects = signal<Subject[]>([]);
+  readonly loading = signal(false);
+  readonly indexedCount = computed(() => this.documents().filter(d => d.status === 'indexed').length);
 
-    this.documents.update(docs => [newDoc, ...docs]);
-
-    // Simulation de l'indexation RAG
-    setTimeout(() => {
-      this.documents.update(docs =>
-        docs.map(d => (d.id === newDoc.id ? { ...d, status: 'indexed' } : d))
-      );
-    }, 2500);
+  load() {
+    this.loading.set(true);
+    this.http.get<CourseDocument[]>(`${API_URL}/documents`).subscribe({
+      next: docs => {
+        this.documents.set(docs);
+        this.loading.set(false);
+        this.watchIndexing();
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
-  deleteDocument(id: string) {
-    this.documents.update(docs => docs.filter(d => d.id !== id));
+  loadSubjects() {
+    this.http.get<Subject[]>(`${API_URL}/subjects`).subscribe(s => this.subjects.set(s));
+  }
+
+  upload(file: File, subject: string): Observable<CourseDocument> {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('subject', subject);
+    return this.http.post<CourseDocument>(`${API_URL}/documents`, body).pipe(
+      tap(doc => {
+        this.documents.update(docs => [doc, ...docs]);
+        this.watchIndexing();
+      }),
+    );
+  }
+
+  remove(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/documents/${id}`).pipe(tap(() => this.documents.update(docs => docs.filter(d => d.id !== id))));
+  }
+
+  search(q: string, subject?: string): Observable<CourseDocument[]> {
+    let params = new HttpParams().set('q', q);
+    if (subject) params = params.set('subject', subject);
+    return this.http.get<CourseDocument[]>(`${API_URL}/documents`, { params });
+  }
+
+  /* Tant qu'un document est en cours d'indexation, on recharge la liste toutes les 2 s */
+  private watchIndexing() {
+    clearTimeout(this.pollTimer);
+    if (!this.documents().some(d => d.status === 'processing')) return;
+    this.pollTimer = setTimeout(
+      () => this.http.get<CourseDocument[]>(`${API_URL}/documents`).subscribe(docs => {
+        this.documents.set(docs);
+        this.watchIndexing();
+      }),
+      2000,
+    );
   }
 }

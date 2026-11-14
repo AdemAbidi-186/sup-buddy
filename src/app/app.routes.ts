@@ -1,49 +1,73 @@
 import { Routes } from '@angular/router';
-import { authGuard, adminGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-  { 
-    path: '', 
-    loadComponent: () => import('./features/public/pages/home/home').then(m => m.Home) 
+  /* Site public */
+  {
+    path: '',
+    title: "Sup'Buddy — Révisez avec vos propres cours",
+    loadComponent: () => import('./features/public/pages/home/home').then(m => m.Home),
   },
-  { 
-    path: 'login', 
-    loadComponent: () => import('./features/public/pages/login-page/login-page').then(m => m.LoginPage) 
+  {
+    path: 'login',
+    title: "Connexion · Sup'Buddy",
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/public/pages/login-page/login-page').then(m => m.LoginPage),
   },
-  { 
-    path: 'dashboard', 
+  {
+    path: 'register',
+    title: "Inscription · Sup'Buddy",
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/public/pages/register-page/register-page').then(m => m.RegisterPage),
+  },
+  {
+    path: 'contact',
+    title: "Contact · Sup'Buddy",
+    loadComponent: () => import('./features/public/pages/contact-page/contact-page').then(m => m.ContactPage),
+  },
+
+  /* Espace étudiant */
+  {
+    path: 'dashboard',
+    title: "Tableau de bord · Sup'Buddy",
     canActivate: [authGuard],
-    loadComponent: () => import('./features/dashboard/pages/dashboard-page/dashboard-page').then(m => m.DashboardPage) 
+    loadComponent: () => import('./features/dashboard/pages/dashboard-page/dashboard-page').then(m => m.DashboardPage),
   },
-  { 
-    path: 'assistant', 
+  {
+    path: 'assistant',
+    title: "Assistant · Sup'Buddy",
     canActivate: [authGuard],
-    loadComponent: () => import('./features/assistant/pages/assistant-page/assistant-page').then(m => m.AssistantPage) 
+    loadComponent: () => import('./features/assistant/pages/assistant-page/assistant-page').then(m => m.AssistantPage),
   },
-  { 
-    path: 'documents', 
+  {
+    path: 'documents',
+    title: "Mes cours · Sup'Buddy",
     canActivate: [authGuard],
-    loadComponent: () => import('./features/documents/pages/documents-page/documents-page').then(m => m.DocumentsPage) 
+    loadComponent: () => import('./features/documents/pages/documents-page/documents-page').then(m => m.DocumentsPage),
   },
-  { 
-    path: 'study', 
+  {
+    path: 'study',
+    title: "S'entraîner · Sup'Buddy",
     canActivate: [authGuard],
-    loadComponent: () => import('./features/study/pages/study-page/study-page').then(m => m.StudyPage) 
+    loadComponent: () => import('./features/study/pages/study-page/study-page').then(m => m.StudyPage),
   },
-  { 
-    path: 'analytics', 
+  {
+    path: 'analytics',
+    title: "Progression · Sup'Buddy",
     canActivate: [authGuard],
-    loadComponent: () => import('./features/analytics/pages/analytics-page/analytics-page').then(m => m.AnalyticsPage) 
+    loadComponent: () => import('./features/analytics/pages/analytics-page/analytics-page').then(m => m.AnalyticsPage),
   },
-  { 
-    path: 'history', 
+  {
+    path: 'history',
+    title: "Historique · Sup'Buddy",
     canActivate: [authGuard],
-    loadComponent: () => import('./features/history/pages/history-page/history-page').then(m => m.HistoryPage) 
+    loadComponent: () => import('./features/history/pages/history-page/history-page').then(m => m.HistoryPage),
   },
-  { 
-    path: 'admin', 
+  {
+    path: 'admin',
+    title: "Administration · Sup'Buddy",
     canActivate: [authGuard, adminGuard],
-    loadComponent: () => import('./features/admin/pages/admin-page/admin-page').then(m => m.AdminPage) 
+    loadComponent: () => import('./features/admin/pages/admin-page/admin-page').then(m => m.AdminPage),
   },
-  { path: '**', redirectTo: '' }
+  { path: '**', redirectTo: '' },
 ];

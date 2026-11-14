@@ -1,30 +1,33 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, tap } from 'rxjs';
 import { Sidebar } from './shared/components/sidebar/sidebar';
 import { NavbarPublic } from './shared/components/navbar-public/navbar-public';
+import { Toaster } from './shared/components/toaster/toaster';
 
 /* Pages affichées sans la barre latérale ni la barre de recherche */
-const PUBLIC_ROUTES = ['/', '/login'];
+const PUBLIC_ROUTES = ['/', '/login', '/register', '/contact'];
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, Sidebar, NavbarPublic],
+  imports: [RouterOutlet, Sidebar, NavbarPublic, Toaster],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
 })
 export class App {
-  title = 'supbuddy-frontend';
-
   private router = inject(Router);
+
+  /* Menu latéral replié en tiroir sur mobile */
+  menuOpen = signal(false);
 
   isPublicPage = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-      map(e => PUBLIC_ROUTES.includes(e.urlAfterRedirects.split(/[?#]/)[0]))
+      tap(() => this.menuOpen.set(false)),
+      map(e => PUBLIC_ROUTES.includes(e.urlAfterRedirects.split(/[?#]/)[0])),
     ),
-    { initialValue: true }
+    { initialValue: true },
   );
 }

@@ -1,18 +1,54 @@
 <header class="top-navbar">
-  <label class="search-bar">
-    <ng-icon name="heroMagnifyingGlass" class="search-icon"></ng-icon>
-    <input type="text" placeholder="Chercher dans vos cours, quiz et fiches" aria-label="Chercher dans vos cours" />
-    <kbd class="shortcut">Ctrl K</kbd>
-  </label>
+  <button type="button" class="menu-btn" (click)="toggleMenu.emit()" aria-label="Ouvrir le menu">
+    <ng-icon name="heroBars3" />
+  </button>
+
+  <div class="search" role="search">
+    <label class="search-bar">
+      <ng-icon name="heroMagnifyingGlass" class="search-icon" />
+      <input
+        #searchInput
+        type="search"
+        placeholder="Chercher dans vos cours, conversations et fiches"
+        aria-label="Chercher dans vos cours"
+        autocomplete="off"
+        (input)="onInput(searchInput.value)"
+        (focus)="open.set(true)"
+      />
+      <kbd class="shortcut">Ctrl K</kbd>
+    </label>
+
+    @if (open() && query().trim().length >= 2) {
+      <div class="results" role="listbox" aria-label="Résultats de recherche">
+        @if (loading()) {
+          <p class="empty">Recherche…</p>
+        } @else if (groups().length === 0) {
+          <p class="empty">Aucun résultat pour « {{ query() }} ».</p>
+        } @else {
+          @for (group of groups(); track group.title) {
+            <section>
+              <h3>{{ group.title }}</h3>
+              @for (item of group.items; track $index) {
+                <button type="button" role="option" class="result" (click)="go(item)">
+                  <span class="label">{{ item.label }}</span>
+                  <span class="meta">{{ item.meta }}</span>
+                </button>
+              }
+            </section>
+          }
+        }
+      </div>
+    }
+  </div>
 
   <div class="right-section">
     <div class="streak-pill" title="Jours de révision d'affilée">
-      <ng-icon name="heroFire" class="fire-icon"></ng-icon>
-      <span class="count">{{ authService.currentUser()?.streakDays || 5 }} jours d'affilée</span>
+      <ng-icon name="heroFire" class="fire-icon" />
+      <span class="count">{{ authService.currentUser()?.streakDays ?? 0 }} j<span class="long">ours d'affilée</span></span>
     </div>
 
     <div class="role-chip" [class.admin]="authService.isAdmin()">
-      {{ authService.currentUser()?.role === 'admin' ? 'Administrateur' : 'Étudiant' }}
+      {{ authService.isAdmin() ? 'Administrateur' : 'Étudiant' }}
     </div>
   </div>
 </header>

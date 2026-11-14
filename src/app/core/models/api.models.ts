@@ -1,0 +1,209 @@
+/* Types échangés avec l'API NestJS (backend/src). Les dates arrivent en chaînes ISO. */
+
+export type Role = 'student' | 'admin';
+
+export interface User {
+  id: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  streakDays: number;
+  createdAt: string;
+  lastActiveAt: string;
+}
+
+export interface Session {
+  token: string;
+  user: User;
+}
+
+export interface Subject {
+  id: string;
+  name: string;
+  color: string;
+  documentCount: number;
+}
+
+export interface CourseDocument {
+  id: string;
+  title: string;
+  subject: string;
+  pageCount: number;
+  sizeBytes: number;
+  uploadedAt: string;
+  uploadedBy: string;
+  status: 'indexed' | 'processing' | 'error';
+}
+
+export interface Citation {
+  documentId: string;
+  documentName: string;
+  pageNumber: number;
+  highlightedText: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  content: string;
+  sources?: Citation[];
+  timestamp: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  scope: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+}
+
+export interface ConversationSummary extends Omit<Conversation, 'messages'> {
+  messageCount: number;
+  preview: string;
+}
+
+/* La bonne réponse n'est jamais envoyée avant que l'étudiant ait répondu */
+export interface QuizQuestion {
+  id: string;
+  subject: string;
+  topic: string;
+  question: string;
+  options: string[];
+  sourceDoc: string;
+  sourcePage: number;
+}
+
+export interface AnswerResult {
+  correct: boolean;
+  correctAnswerIndex: number;
+  explanation: string;
+  sourceDoc: string;
+  sourcePage: number;
+}
+
+export interface MockExam {
+  id: string;
+  subject: string;
+  durationMinutes: number;
+  questions: QuizQuestion[];
+}
+
+export interface ExamResult {
+  score: number;
+  total: number;
+  grade: number;
+  details: Array<{
+    questionId: string;
+    question: string;
+    options: string[];
+    answerIndex: number | null;
+    correctAnswerIndex: number;
+    correct: boolean;
+    explanation: string;
+    sourceDoc: string;
+    sourcePage: number;
+  }>;
+}
+
+export interface Flashcard {
+  id: string;
+  subject: string;
+  front: string;
+  back: string;
+  easiness: number;
+  interval: number;
+  repetitions: number;
+  dueDate: string;
+}
+
+export interface Summary {
+  documentId: string;
+  title: string;
+  subject: string;
+  points: Array<{ page: number; text: string }>;
+}
+
+export interface RagAnswer {
+  content: string;
+  sources: Citation[];
+  mode: 'live' | 'mock';
+}
+
+export type MasteryStatus = 'mastered' | 'review_needed' | 'critical' | 'not_started';
+
+export interface ConceptMastery {
+  subject: string;
+  topic: string;
+  attempts: number;
+  masteryPercentage: number;
+  status: MasteryStatus;
+}
+
+export type ActivityType = 'chat' | 'quiz' | 'flashcard' | 'upload' | 'exam';
+
+export const ACTIVITY_LABELS: Record<ActivityType, string> = {
+  chat: 'Question',
+  quiz: 'Quiz',
+  flashcard: 'Flashcards',
+  upload: 'Import',
+  exam: 'Examen',
+};
+
+export interface Activity {
+  id: string;
+  type: ActivityType;
+  label: string;
+  minutes: number;
+  at: string;
+}
+
+export interface ProgressStats {
+  streakDays: number;
+  studyTimeHours: number;
+  completedQuizzes: number;
+  averageScore: number;
+  questionsAnswered: number;
+  dueFlashcards: number;
+  weeklyActivity: Array<{ day: string; minutes: number }>;
+  concepts: ConceptMastery[];
+  weakPoints: ConceptMastery[];
+  recentActivity: Activity[];
+}
+
+export interface CourseMapSubject {
+  subject: string;
+  color: string;
+  topics: ConceptMastery[];
+}
+
+export interface SearchResults {
+  documents: Array<{ id: string; title: string; subject: string }>;
+  conversations: Array<{ id: string; title: string; updatedAt: string }>;
+  flashcards: Array<{ id: string; front: string; subject: string }>;
+  passages: Array<{ documentId: string; documentName: string; page: number; text: string }>;
+}
+
+export interface AdminUser extends User {
+  conversations: number;
+  questionsAnswered: number;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  receivedAt: string;
+}
+
+export interface SystemStatus {
+  api: string;
+  ragMode: 'live' | 'mock';
+  aiService: 'up' | 'down';
+  uptimeSeconds: number;
+  memoryMb: number;
+  counts: Record<'users' | 'documents' | 'indexedDocuments' | 'passages' | 'conversations' | 'quizQuestions', number>;
+}

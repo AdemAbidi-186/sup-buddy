@@ -1,20 +1,23 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth';
+import { ToastService } from '../services/toast';
 
+/* Ajoute le jeton JWT ; une réponse 401 sur une route protégée renvoie à la connexion */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const authService = inject(AuthService);
-  const user = authService.currentUser();
+  const auth = inject(AuthService);
+  const toast = inject(ToastService);
+  const token = auth.getToken();
+  const authReq = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
-  // Si l'utilisateur est connecté, on injecte un jeton fictif (ou réel) dans les en-têtes HTTP
-  if (user) {
-    const authReq = req.clone({
-      setHeaders: {
-        Authorization: `Bearer mock-jwt-token-for-${user.id}`
+  return next(authReq).pipe(
+    catchError((err: unknown) => {
+      if (err instanceof HttpErrorResponse && err.status === 401 && token) {
+        toast.info('Votre session a expiré, reconnectez-vous.');
+        auth.logout();
       }
-    });
-    return next(authReq);
-  }
-
-  return next(req);
+      return throwError(() => err);
+    }),
+  );
 };

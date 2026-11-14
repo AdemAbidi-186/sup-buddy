@@ -5,24 +5,35 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
+const apiTarget = new URL(process.env['API_URL'] || 'http://localhost:3000');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
 /**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
+ * Relaie /api vers l'API NestJS (même rôle que proxy.conf.json avec `ng serve`).
  */
+app.use('/api', (req, res) => {
+  const upstream = httpRequest(
+    {
+      hostname: apiTarget.hostname,
+      port: apiTarget.port,
+      path: req.originalUrl,
+      method: req.method,
+      headers: { ...req.headers, host: apiTarget.host },
+    },
+    apiRes => {
+      res.writeHead(apiRes.statusCode ?? 502, apiRes.headers);
+      apiRes.pipe(res);
+    },
+  );
+  upstream.on('error', () => res.status(502).json({ message: "L'API est injoignable." }));
+  req.pipe(upstream);
+});
 
 /**
  * Serve static files from /browser

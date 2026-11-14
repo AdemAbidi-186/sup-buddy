@@ -1,63 +1,5 @@
 :host { display: block; }
 
-.home {
-  position: relative;
-  min-height: 100vh;
-  padding: 0 clamp(1rem, 5vw, 4.5rem);
-  overflow-x: hidden;
-
-  /* Marge rouge du cahier */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 clamp(0.5rem, 3vw, 2.75rem);
-    width: 1.5px;
-    background: var(--margin);
-    opacity: 0.6;
-  }
-}
-
-.home-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 1.25rem 0;
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-family: var(--font-display);
-    font-size: 1.35rem;
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  .home-links {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-
-    > a:not(.btn-paper) { color: var(--ink-soft); text-decoration: none; font-weight: 700; font-size: 0.95rem; }
-    > a:not(.btn-paper):hover { color: var(--pen); }
-    .btn-paper { padding: 0.55rem 1rem; }
-  }
-}
-
-.logo-mark {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--highlight);
-  color: #1d2b5e;
-  font-family: var(--font-display);
-  transform: rotate(-4deg);
-}
-
 /* --- Héros ----------------------------------------------------------- */
 .hero {
   display: grid;
@@ -235,19 +177,6 @@ h1 {
   p { margin: 0; max-width: 32ch; color: var(--ink-soft); line-height: 1.6; }
 }
 
-.home-footer {
-  display: flex;
-  justify-content: space-between;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 1.5rem 0 2rem;
-  border-top: 1px solid var(--grid);
-  font-size: 0.88rem;
-  color: var(--ink-faint);
-
-  a { color: var(--pen); font-weight: 700; }
-}
-
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; }
   .demo { margin-bottom: 2.5rem; }
@@ -255,5 +184,4 @@ h1 {
     grid-template-columns: 1fr;
     li, li + li { padding: 1.25rem 0; border-left: 0; border-bottom: 1px solid var(--grid); }
   }
-  .home-nav .home-links > a:not(.btn-paper) { display: none; }
 }

@@ -1,57 +1,60 @@
-import { Injectable, signal } from '@angular/core';
-import { QuizQuestion, Flashcard } from '../models/study.model';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { API_URL } from '../api';
+import { AnswerResult, ExamResult, Flashcard, MockExam, QuizQuestion, RagAnswer, Summary } from '../models/api.models';
 
-@Injectable({
-  providedIn: 'root'
-})
+const subjectParams = (subject: string, count: number) => {
+  let params = new HttpParams().set('count', count);
+  if (subject) params = params.set('subject', subject);
+  return params;
+};
+
+@Injectable({ providedIn: 'root' })
 export class StudyService {
-  quizQuestions = signal<QuizQuestion[]>([
-    {
-      id: 'q1',
-      question: 'Quelle est la propriété principale de la convergence uniforme ?',
-      options: [
-        'Elle conserve la continuité de la limite simple',
-        'Elle implique la convergence absolue',
-        'Elle ne s\'applique qu\'aux polynômes',
-        'Elle garantit la dérivabilité'
-      ],
-      correctAnswerIndex: 0,
-      explanation: 'Si une suite de fonctions continues converge uniformément vers f, alors f est continue.',
-      sourcePage: 4,
-      sourceDoc: 'Analyse_Maths_Ch1.pdf'
-    },
-    {
-      id: 'q2',
-      question: 'Quel est le premier principe de la thermodynamique ?',
-      options: [
-        'Conservation de la masse',
-        'Conservation de l\'énergie totale ΔU = W + Q',
-        'Augmentation constante de l\'entropie',
-        'Zéro absolu est inatteignable'
-      ],
-      correctAnswerIndex: 1,
-      explanation: 'Le premier principe exprime la conservation de l\'énergie interne d\'un système thermodynamique.',
-      sourcePage: 12,
-      sourceDoc: 'Physique_Thermodynamique.pdf'
-    }
-  ]);
+  private http = inject(HttpClient);
+  private base = `${API_URL}/study`;
 
-  flashcards = signal<Flashcard[]>([
-    {
-      id: 'f1',
-      front: 'Définition d\'une matrice inversible',
-      back: 'Une matrice A est inversible s\'il existe une matrice B telle que A x B = I.',
-      subject: 'Mathématiques',
-      dueDate: new Date(),
-      interval: 1
-    },
-    {
-      id: 'f2',
-      front: 'Formule de l\'entropie de Boltzmann',
-      back: 'S = k * ln(Ω)',
-      subject: 'Physique',
-      dueDate: new Date(),
-      interval: 3
-    }
-  ]);
+  quiz(subject = '', count = 5) {
+    return this.http.get<QuizQuestion[]>(`${this.base}/quiz`, { params: subjectParams(subject, count) });
+  }
+
+  answer(questionId: string, answerIndex: number) {
+    return this.http.post<AnswerResult>(`${this.base}/quiz/answer`, { questionId, answerIndex });
+  }
+
+  finishQuiz(subject: string, score: number, total: number) {
+    return this.http.post<void>(`${this.base}/quiz/finish`, { subject: subject || undefined, score, total });
+  }
+
+  exam(subject = '', count = 8) {
+    return this.http.get<MockExam>(`${this.base}/exam`, { params: subjectParams(subject, count) });
+  }
+
+  submitExam(subject: string, minutes: number, answers: Array<{ questionId: string; answerIndex: number | null }>) {
+    return this.http.post<ExamResult>(`${this.base}/exam/submit`, { subject, minutes, answers });
+  }
+
+  flashcards(dueOnly: boolean) {
+    return this.http.get<Flashcard[]>(`${this.base}/flashcards`, { params: { due: String(dueOnly) } });
+  }
+
+  createFlashcard(card: { subject: string; front: string; back: string }) {
+    return this.http.post<Flashcard>(`${this.base}/flashcards`, card);
+  }
+
+  review(id: string, grade: number) {
+    return this.http.post<Flashcard>(`${this.base}/flashcards/${id}/review`, { grade });
+  }
+
+  removeFlashcard(id: string) {
+    return this.http.delete<void>(`${this.base}/flashcards/${id}`);
+  }
+
+  summary(documentId: string) {
+    return this.http.get<Summary>(`${this.base}/summary/${documentId}`);
+  }
+
+  solve(question: string, scope: string) {
+    return this.http.post<RagAnswer>(`${this.base}/solve`, { question, scope });
+  }
 }
