@@ -7,7 +7,7 @@ import {
   heroAcademicCap, 
   heroChatBubbleLeftRight, 
   heroDocumentPlus,
-  heroSparkles
+  heroBookOpen
 } from '@ng-icons/heroicons/outline';
 
 @Component({
@@ -21,7 +21,7 @@ import {
       heroAcademicCap,
       heroChatBubbleLeftRight,
       heroDocumentPlus,
-      heroSparkles
+      heroBookOpen
     })
   ],
   templateUrl: './home.html',

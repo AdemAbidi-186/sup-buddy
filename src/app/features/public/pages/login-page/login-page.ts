@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import { 
   heroCpuChip, 
@@ -12,7 +13,7 @@ import { AuthService } from '../../../../core/services/auth';
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [FormsModule, NgIconComponent],
+  imports: [FormsModule, RouterLink, NgIconComponent],
   providers: [
     provideIcons({ 
       heroCpuChip, 

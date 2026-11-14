@@ -107,9 +107,9 @@ import { ConceptMap } from '../../components/concept-map/concept-map';
             font-size: 1.3rem;
 
             &.indigo { background: var(--primary-light); color: var(--primary); }
-            &.green { background: #dcfce7; color: #16a34a; }
-            &.orange { background: #ffedd5; color: #ea580c; }
-            &.purple { background: #f3e8ff; color: #9333ea; }
+            &.green { background: var(--success-light); color: var(--success); }
+            &.orange { background: var(--highlight-soft); color: var(--warning-ink); }
+            &.purple { background: var(--primary-light); color: var(--primary); }
           }
 
           .stat-content {

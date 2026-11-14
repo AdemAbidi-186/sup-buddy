@@ -84,15 +84,15 @@ import { AuthService } from '../../../../core/services/auth';
           display: flex;
           align-items: center;
           gap: 0.5rem;
-          background: #f0fdf4;
-          border: 1px solid #bbf7d0;
-          color: #166534;
+          background: var(--success-light);
+          border: 1px solid var(--success-light);
+          color: var(--success-ink);
           padding: 0.5rem 0.9rem;
           border-radius: var(--radius-full);
           font-weight: 600;
           font-size: 0.85rem;
 
-          .check-icon { font-size: 1.1rem; color: #16a34a; }
+          .check-icon { font-size: 1.1rem; color: var(--success); }
         }
       }
 

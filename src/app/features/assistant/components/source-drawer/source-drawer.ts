@@ -132,7 +132,7 @@ import { ChatService } from '../../../../core/services/chat';
           font-size: 0.78rem;
           color: var(--text-muted);
 
-          .sparkle-icon { font-size: 1.1rem; color: #a855f7; flex-shrink: 0; }
+          .sparkle-icon { font-size: 1.1rem; color: var(--primary); flex-shrink: 0; }
           p { margin: 0; line-height: 1.4; }
         }
       }

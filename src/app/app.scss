@@ -4,29 +4,62 @@
   overflow: hidden; /* Empêche le défilement global de la fenêtre */
 
   .fixed-sidebar {
-    width: 260px;
+    width: 248px;
     height: 100vh;
     flex-shrink: 0;
   }
 
   .main-wrapper {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
     height: 100vh;
     overflow-y: auto; /* Seul le contenu de droite défile */
-    padding: 1.5rem 2rem;
-    box-sizing: border-box;
+    padding: 1.25rem 2rem 2.5rem 3.25rem;
+
+    /* Marge rouge du cahier */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 2rem;
+      width: 1.5px;
+      background: var(--margin);
+      opacity: 0.55;
+      pointer-events: none;
+    }
 
     .sticky-navbar {
       position: sticky;
       top: 0;
       z-index: 90;
-      margin-bottom: 1.5rem;
+      margin-bottom: 2rem;
     }
 
     .page-content {
       flex: 1;
+      position: relative;
+    }
+  }
+}
+
+@media (max-width: 860px) {
+  .app-layout {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+
+    .fixed-sidebar { width: 100%; height: auto; }
+
+    .main-wrapper {
+      height: auto;
+      overflow: visible;
+      padding: 1rem 1rem 2rem 1.75rem;
+
+      &::before { left: 1rem; }
     }
   }
 }

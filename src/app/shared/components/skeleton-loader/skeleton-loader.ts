@@ -13,7 +13,7 @@ import { Component, Input } from '@angular/core';
   `,
   styles: [`
     .skeleton-item {
-      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background: linear-gradient(90deg, var(--surface-sunken) 25%, var(--border-subtle) 50%, var(--surface-sunken) 75%);
       background-size: 200% 100%;
       animation: skeleton-loading 1.5s infinite;
       display: inline-block;

@@ -1,13 +1,17 @@
-<div class="app-layout">
-  <!-- Sidebar Fixe à gauche -->
-  <app-sidebar class="fixed-sidebar"></app-sidebar>
+@if (isPublicPage()) {
+  <router-outlet></router-outlet>
+} @else {
+  <div class="app-layout">
+    <!-- Sidebar Fixe à gauche -->
+    <app-sidebar class="fixed-sidebar"></app-sidebar>
 
-  <!-- Contenu de droite (Navbar + Pages) -->
-  <div class="main-wrapper">
-    <app-navbar-public class="sticky-navbar"></app-navbar-public>
-    
-    <main class="page-content">
-      <router-outlet></router-outlet>
-    </main>
+    <!-- Contenu de droite (Navbar + Pages) -->
+    <div class="main-wrapper grid-paper">
+      <app-navbar-public class="sticky-navbar"></app-navbar-public>
+
+      <main class="page-content">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
   </div>
-</div>
+}

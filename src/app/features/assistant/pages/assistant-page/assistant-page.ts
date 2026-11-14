@@ -135,7 +135,7 @@ import { SourceDrawer } from '../../components/source-drawer/source-drawer';
                 width: 6px;
                 height: 6px;
                 border-radius: 50%;
-                background: #10b981;
+                background: var(--success);
               }
             }
           }
@@ -174,8 +174,8 @@ import { SourceDrawer } from '../../components/source-drawer/source-drawer';
               align-self: flex-start;
 
               .avatar {
-                background: rgba(168, 85, 247, 0.15);
-                color: #a855f7;
+                background: color-mix(in srgb, var(--primary) 15%, transparent);
+                color: var(--primary);
               }
 
               .message-bubble {
@@ -225,17 +225,18 @@ import { SourceDrawer } from '../../components/source-drawer/source-drawer';
                     display: flex;
                     align-items: center;
                     gap: 0.35rem;
-                    background: var(--primary-light);
-                    color: var(--primary);
-                    border: 1px solid rgba(99, 102, 241, 0.2);
+                    background: var(--highlight-soft);
+                    color: #1d2b5e;
+                    border: 0;
                     padding: 0.35rem 0.65rem;
                     border-radius: var(--radius-sm);
-                    font-size: 0.75rem;
-                    font-weight: 600;
+                    font-size: 0.8rem;
+                    font-weight: 700;
                     cursor: pointer;
-                    transition: background-color 0.2s;
+                    transition: background-color var(--transition-fast), transform 0.12s var(--ease-out);
 
-                    &:hover { background: rgba(99, 102, 241, 0.25); }
+                    &:hover { background: var(--highlight); }
+                    &:active { transform: scale(0.96); }
                     .chip-icon { font-size: 0.9rem; }
                   }
                 }

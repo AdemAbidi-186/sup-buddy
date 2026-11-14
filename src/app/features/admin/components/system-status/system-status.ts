@@ -31,10 +31,10 @@ import { Component, signal } from '@angular/core';
   `,
   styles: [`
     .status-card {
-      background: white;
+      background: var(--surface-card);
       padding: 1.5rem;
       border-radius: 0.75rem;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-subtle);
 
       h3 { margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; }
 
@@ -45,21 +45,21 @@ import { Component, signal } from '@angular/core';
         margin-bottom: 1.5rem;
 
         .metric {
-          background: #f8fafc;
+          background: var(--bg-main);
           padding: 1rem;
           border-radius: 0.5rem;
           display: flex;
           flex-direction: column;
           gap: 0.5rem;
 
-          .label { font-size: 0.85rem; color: #64748b; }
-          .status { font-weight: 600; font-size: 0.95rem; color: #334155; }
-          .status.ok { color: #059669; }
+          .label { font-size: 0.85rem; color: var(--text-muted); }
+          .status { font-weight: 600; font-size: 0.95rem; color: var(--text-main); }
+          .status.ok { color: var(--success); }
         }
       }
 
       .btn-reindex {
-        background: #4f46e5;
+        background: var(--primary);
         color: white;
         border: none;
         padding: 0.75rem 1.25rem;

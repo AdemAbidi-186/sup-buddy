@@ -41,10 +41,10 @@ import { DocumentService } from '../../../../core/services/document';
   `,
   styles: [`
     .doc-list-card {
-      background: white;
+      background: var(--surface-card);
       padding: 1.5rem;
       border-radius: 0.75rem;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-subtle);
 
       table {
         width: 100%;
@@ -53,15 +53,15 @@ import { DocumentService } from '../../../../core/services/document';
 
         th, td {
           padding: 0.75rem 1rem;
-          border-bottom: 1px solid #f1f5f9;
+          border-bottom: 1px solid var(--surface-sunken);
         }
 
-        th { background: #f8fafc; font-size: 0.85rem; color: #64748b; }
+        th { background: var(--bg-main); font-size: 0.85rem; color: var(--text-muted); }
       }
 
       .badge {
-        background: #e0e7ff;
-        color: #4f46e5;
+        background: var(--primary-light);
+        color: var(--primary);
         padding: 0.2rem 0.5rem;
         border-radius: 0.25rem;
         font-size: 0.75rem;
@@ -71,18 +71,18 @@ import { DocumentService } from '../../../../core/services/document';
         font-size: 0.75rem;
         padding: 0.25rem 0.5rem;
         border-radius: 999px;
-        background: #fef3c7;
-        color: #d97706;
+        background: var(--highlight-soft);
+        color: var(--warning);
 
         &.indexed {
-          background: #d1fae5;
-          color: #059669;
+          background: var(--success-light);
+          color: var(--success);
         }
       }
 
       .btn-delete {
         background: transparent;
-        color: #ef4444;
+        color: var(--danger);
         border: none;
         cursor: pointer;
         font-size: 0.85rem;

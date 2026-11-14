@@ -21,17 +21,17 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       justify-content: center;
       padding: 3rem 1.5rem;
       text-align: center;
-      background: white;
+      background: var(--surface-card);
       border-radius: 0.75rem;
-      border: 2px dashed #cbd5e1;
+      border: 2px dashed var(--border-strong);
       margin: 1rem 0;
 
       .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
-      h3 { margin: 0 0 0.5rem 0; font-size: 1.1rem; color: #0f172a; }
-      p { margin: 0 0 1.25rem 0; font-size: 0.9rem; color: #64748b; max-width: 400px; }
+      h3 { margin: 0 0 0.5rem 0; font-size: 1.1rem; color: var(--text-main); }
+      p { margin: 0 0 1.25rem 0; font-size: 0.9rem; color: var(--text-muted); max-width: 400px; }
 
       button {
-        background: #4f46e5;
+        background: var(--primary);
         color: white;
         border: none;
         padding: 0.6rem 1.25rem;
@@ -40,7 +40,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
         cursor: pointer;
         transition: background 0.2s;
 
-        &:hover { background: #4338ca; }
+        &:hover { background: var(--primary-hover); }
       }
     }
   `]

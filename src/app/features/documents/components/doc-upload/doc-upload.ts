@@ -22,10 +22,10 @@ import { DocumentService } from '../../../../core/services/document';
   `,
   styles: [`
     .upload-card {
-      background: white;
+      background: var(--surface-card);
       padding: 1.5rem;
       border-radius: 0.75rem;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-subtle);
       margin-bottom: 1.5rem;
 
       h3 { margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; }
@@ -35,24 +35,24 @@ import { DocumentService } from '../../../../core/services/document';
         input {
           width: 100%;
           padding: 0.5rem 0.75rem;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--border-strong);
           border-radius: 0.375rem;
           margin-top: 0.25rem;
         }
       }
 
       .drop-zone {
-        border: 2px dashed #4f46e5;
+        border: 2px dashed var(--primary);
         border-radius: 0.5rem;
         padding: 2rem;
         text-align: center;
-        background: #f8fafc;
+        background: var(--bg-main);
         cursor: pointer;
-        color: #4f46e5;
+        color: var(--primary);
         font-weight: 500;
         transition: background 0.2s;
 
-        &:hover { background: #e0e7ff; }
+        &:hover { background: var(--primary-light); }
       }
     }
   `]

@@ -1,34 +1,40 @@
 <div class="study-container">
   <header class="page-header">
     <div class="header-content">
-      <h2>Espace d'Entraînement</h2>
-      <p class="subtitle">Révisez vos cours avec des QCMs interactifs et des cartes de mémorisation.</p>
+      <h1>S'entraîner</h1>
+      <p class="subtitle">QCM corrigés et flashcards, tirés de vos cours importés.</p>
     </div>
 
-    <div class="tab-switcher glass-card">
-      <button 
-        class="tab-btn" 
-        [class.active]="activeTab === 'quiz'" 
+    <div class="tab-switcher" role="tablist">
+      <button
+        class="tab-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab === 'quiz'"
+        [class.active]="activeTab === 'quiz'"
         (click)="setTab('quiz')">
         <ng-icon name="heroAcademicCap" class="tab-icon"></ng-icon>
-        <span>Quiz & QCM</span>
+        <span>QCM</span>
       </button>
 
-      <button 
-        class="tab-btn" 
-        [class.active]="activeTab === 'flashcards'" 
+      <button
+        class="tab-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab === 'flashcards'"
+        [class.active]="activeTab === 'flashcards'"
         (click)="setTab('flashcards')">
         <ng-icon name="heroRectangleStack" class="tab-icon"></ng-icon>
         <span>Flashcards</span>
       </button>
+
+      <span class="thumb" [class.right]="activeTab === 'flashcards'" aria-hidden="true"></span>
     </div>
   </header>
 
-  <main class="study-content">
+  <div class="study-content">
     @if (activeTab === 'quiz') {
-      <app-quiz-qcm></app-quiz-qcm>
+      <app-quiz-qcm class="panel"></app-quiz-qcm>
     } @else {
-      <app-flashcards></app-flashcards>
+      <app-flashcards class="panel"></app-flashcards>
     }
-  </main>
+  </div>
 </div>

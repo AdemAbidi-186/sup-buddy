@@ -47,17 +47,17 @@ import { AnalyticsService } from '../../../../core/services/analytics';
       margin-bottom: 2rem;
 
       .stat-card {
-        background: white;
+        background: var(--surface-card);
         padding: 1.25rem;
         border-radius: 0.75rem;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--border-subtle);
         display: flex;
         align-items: center;
         gap: 1rem;
 
         .icon {
           font-size: 2rem;
-          background: #f8fafc;
+          background: var(--bg-main);
           padding: 0.75rem;
           border-radius: 0.5rem;
         }
@@ -66,8 +66,8 @@ import { AnalyticsService } from '../../../../core/services/analytics';
           display: flex;
           flex-direction: column;
 
-          .label { font-size: 0.85rem; color: #64748b; }
-          .value { font-size: 1.4rem; font-weight: 700; color: #0f172a; margin-top: 0.2rem; }
+          .label { font-size: 0.85rem; color: var(--text-muted); }
+          .value { font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin-top: 0.2rem; }
         }
       }
     }

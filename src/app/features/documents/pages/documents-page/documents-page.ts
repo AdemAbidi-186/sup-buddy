@@ -143,7 +143,7 @@ import { DocumentService } from '../../../../core/services/document';
               border-radius: var(--radius-sm);
               transition: color 0.2s, background-color 0.2s;
 
-              &:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+              &:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
             }
           }
 
@@ -183,9 +183,9 @@ import { DocumentService } from '../../../../core/services/document';
               align-items: center;
               gap: 0.3rem;
               font-weight: 600;
-              color: #f59e0b;
+              color: var(--warning);
 
-              &.indexed { color: #10b981; }
+              &.indexed { color: var(--success); }
               .spin { animation: spin 1.5s linear infinite; }
             }
           }

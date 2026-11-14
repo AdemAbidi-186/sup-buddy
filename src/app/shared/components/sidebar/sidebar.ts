@@ -29,16 +29,14 @@ import { AuthService } from '../../../core/services/auth';
   ],
   template: `
     <aside class="app-sidebar">
-      <div class="brand">
-        <div class="logo-box">
-          <span class="logo-text">Sup'Buddy</span>
-          <span class="version-tag">RAG v1.0</span>
-        </div>
-      </div>
+      <a routerLink="/" class="brand">
+        <span class="logo-mark" aria-hidden="true">S</span>
+        <span class="logo-text">Sup'Buddy</span>
+      </a>
 
-      <nav class="nav-menu">
-        <div class="menu-label">MENU PRINCIPAL</div>
-        
+      <nav class="nav-menu" aria-label="Navigation principale">
+        <span class="menu-label">Réviser</span>
+
         <a routerLink="/dashboard" routerLinkActive="active">
           <ng-icon name="heroChartBarSquare" class="icon"></ng-icon>
           <span class="label">Tableau de bord</span>
@@ -46,17 +44,17 @@ import { AuthService } from '../../../core/services/auth';
 
         <a routerLink="/assistant" routerLinkActive="active">
           <ng-icon name="heroCpuChip" class="icon"></ng-icon>
-          <span class="label">Assistant AI (RAG)</span>
+          <span class="label">Poser une question</span>
         </a>
 
         <a routerLink="/documents" routerLinkActive="active">
           <ng-icon name="heroFolderOpen" class="icon"></ng-icon>
-          <span class="label">Cours & Documents</span>
+          <span class="label">Mes cours</span>
         </a>
 
         <a routerLink="/study" routerLinkActive="active">
           <ng-icon name="heroAcademicCap" class="icon"></ng-icon>
-          <span class="label">Quiz & Flashcards</span>
+          <span class="label">Quiz et flashcards</span>
         </a>
 
         <a routerLink="/analytics" routerLinkActive="active">
@@ -65,8 +63,8 @@ import { AuthService } from '../../../core/services/auth';
         </a>
 
         @if (authService.isAdmin()) {
-          <div class="menu-label admin-section">SYSTEME</div>
-          <a routerLink="/admin" routerLinkActive="active" class="admin-link">
+          <span class="menu-label admin-section">Gérer</span>
+          <a routerLink="/admin" routerLinkActive="active">
             <ng-icon name="heroShieldCheck" class="icon"></ng-icon>
             <span class="label">Administration</span>
           </a>
@@ -83,103 +81,95 @@ import { AuthService } from '../../../core/services/auth';
             <span class="email">{{ authService.currentUser()?.email }}</span>
           </div>
         </div>
-        <button class="logout-btn" (click)="authService.logout()" title="Déconnexion">
+        <button class="logout-btn" (click)="authService.logout()" title="Se déconnecter" aria-label="Se déconnecter">
           <ng-icon name="heroArrowRightOnRectangle"></ng-icon>
         </button>
       </div>
     </aside>
   `,
   styles: [`
+    :host { display: block; }
+
     .app-sidebar {
-      width: 260px;
-      height: 100vh;
-      background: #0f172a;
-      color: #f8fafc;
+      height: 100%;
+      background: #1d2b5e;
+      color: #e8ecf8;
       display: flex;
       flex-direction: column;
-      padding: 1.5rem 1rem;
-      box-sizing: border-box;
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 1.5rem 0.9rem 1.1rem;
 
       .brand {
-        padding: 0 0.5rem 1.5rem 0.5rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0 0.5rem 1.75rem;
+        text-decoration: none;
+        color: inherit;
 
-        .logo-box {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-
-          .logo-text {
-            font-size: 1.3rem;
-            font-weight: 800;
-            background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-          }
-
-          .version-tag {
-            font-size: 0.65rem;
-            font-weight: 700;
-            background: rgba(99, 102, 241, 0.2);
-            color: #a5b4fc;
-            padding: 0.15rem 0.45rem;
-            border-radius: 999px;
-            border: 1px solid rgba(165, 180, 252, 0.25);
-          }
+        .logo-mark {
+          width: 34px;
+          height: 34px;
+          display: grid;
+          place-items: center;
+          border-radius: var(--radius-md);
+          background: var(--highlight);
+          color: #1d2b5e;
+          font-family: var(--font-display);
+          font-size: 1.25rem;
+          transform: rotate(-4deg);
         }
+
+        .logo-text { font-family: var(--font-display); font-size: 1.35rem; }
       }
 
       .nav-menu {
         display: flex;
         flex-direction: column;
-        gap: 0.3rem;
+        gap: 0.15rem;
         flex: 1;
 
         .menu-label {
-          font-size: 0.68rem;
-          font-weight: 700;
-          color: #475569;
-          letter-spacing: 0.05em;
-          padding: 0.75rem 0.75rem 0.35rem 0.75rem;
+          font-size: 0.8rem;
+          color: #8e9ac4;
+          padding: 0.5rem 0.75rem 0.4rem;
 
-          &.admin-section {
-            margin-top: 1rem;
-            border-top: 1px dashed rgba(255, 255, 255, 0.08);
-            padding-top: 1rem;
-          }
+          &.admin-section { margin-top: 1.25rem; }
         }
 
         a {
+          position: relative;
           display: flex;
           align-items: center;
           gap: 0.75rem;
-          padding: 0.7rem 0.85rem;
-          color: #94a3b8;
+          padding: 0.62rem 0.75rem;
+          color: #c3cbe6;
           text-decoration: none;
-          font-size: 0.9rem;
-          font-weight: 500;
-          border-radius: var(--radius-md);
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          font-size: 0.95rem;
+          border-radius: var(--radius-sm);
+          isolation: isolate;
+          transition: color var(--transition-fast);
 
-          .icon { 
-            font-size: 1.25rem; 
-            display: flex;
-            align-items: center;
+          .icon { font-size: 1.2rem; display: flex; }
+
+          /* Coup de surligneur qui balaie l'élément actif */
+          &::before {
+            content: '';
+            position: absolute;
+            inset: 3px 0;
+            z-index: -1;
+            background: var(--highlight);
+            border-radius: 3px 8px 4px 9px;
+            transform: scaleX(0) skewX(-8deg);
+            transform-origin: left center;
+            transition: transform 0.38s var(--ease-ink);
           }
 
-          &:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.05);
-            transform: translateX(4px);
-          }
+          &:hover { color: #ffffff; }
 
           &.active {
-            color: #ffffff;
-            background: var(--primary-gradient);
-            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
-            font-weight: 600;
+            color: #1d2b5e;
+            font-weight: 700;
+            &::before { transform: scaleX(1) skewX(-8deg); }
           }
         }
       }
@@ -188,72 +178,72 @@ import { AuthService } from '../../../core/services/auth';
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding-top: 1rem;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        gap: 0.5rem;
+        padding: 1rem 0.35rem 0;
+        border-top: 1px dashed rgba(232, 236, 248, 0.2);
 
         .user-card {
           display: flex;
           align-items: center;
           gap: 0.65rem;
-          overflow: hidden;
+          min-width: 0;
 
           .avatar-circle {
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
-            background: var(--primary-gradient);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.9rem;
+            background: #e8ecf8;
+            color: #1d2b5e;
+            display: grid;
+            place-items: center;
+            font-family: var(--font-display);
             flex-shrink: 0;
-            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
           }
 
           .user-details {
             display: flex;
             flex-direction: column;
-            overflow: hidden;
+            min-width: 0;
 
-            .name {
-              font-size: 0.82rem;
-              font-weight: 600;
-              color: #f8fafc;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
-
-            .email {
-              font-size: 0.7rem;
-              color: #64748b;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
-            }
+            .name, .email { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .name { font-size: 0.85rem; font-weight: 700; }
+            .email { font-size: 0.75rem; color: #8e9ac4; }
           }
         }
 
         .logout-btn {
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background: transparent;
+          border: 1px solid rgba(232, 236, 248, 0.2);
           border-radius: var(--radius-sm);
           padding: 0.45rem;
           cursor: pointer;
-          color: #94a3b8;
+          color: #c3cbe6;
           display: flex;
-          align-items: center;
-          justify-content: center;
           font-size: 1.1rem;
-          transition: all 0.2s;
+          transition: color var(--transition-fast), border-color var(--transition-fast);
 
-          &:hover { 
-            background: rgba(239, 68, 68, 0.2); 
-            color: #ef4444;
-          }
+          &:hover { color: #ff9a94; border-color: #ff9a94; }
         }
+      }
+    }
+
+    @media (max-width: 860px) {
+      .app-sidebar {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0.75rem;
+
+        .brand { padding: 0; .logo-text { display: none; } }
+
+        .nav-menu {
+          flex-direction: row;
+          overflow-x: auto;
+          .menu-label, .label { display: none; }
+          a { padding: 0.55rem 0.65rem; }
+        }
+
+        .sidebar-footer { border: 0; padding: 0; .user-card { display: none; } }
       }
     }
   `]

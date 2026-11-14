@@ -7,24 +7,25 @@ import { StudyService } from '../../../../core/services/study';
   template: `
     <div class="flashcards-wrapper">
       @if (cards().length > 0) {
-        <div class="card-container" (click)="flip()">
+        <button type="button" class="card-container" (click)="flip()" [attr.aria-label]="isFlipped() ? 'Voir la question' : 'Voir la réponse'">
           <div class="card-inner" [class.flipped]="isFlipped()">
-            <div class="card-front">
+            <div class="card-face card-front">
               <span class="badge">{{ currentCard.subject }}</span>
               <p class="card-text">{{ currentCard.front }}</p>
-              <span class="hint">Cliquez pour retourner 🔄</span>
+              <span class="hint">Cliquez pour voir la réponse</span>
             </div>
-            <div class="card-back">
-              <span class="badge response">Réponse</span>
+            <div class="card-face card-back">
+              <span class="badge">Réponse</span>
               <p class="card-text">{{ currentCard.back }}</p>
+              <span class="hint">Cliquez pour revenir à la question</span>
             </div>
           </div>
-        </div>
+        </button>
 
         <div class="controls">
-          <button class="btn" (click)="prev()">◄ Précédent</button>
-          <span>{{ currentIndex() + 1 }} / {{ cards().length }}</span>
-          <button class="btn" (click)="next()">Suivant ►</button>
+          <button class="btn-paper" (click)="prev()">Précédente</button>
+          <span class="count">{{ currentIndex() + 1 }} / {{ cards().length }}</span>
+          <button class="btn-paper" (click)="next()">Suivante</button>
         </div>
       }
     </div>
@@ -34,78 +35,72 @@ import { StudyService } from '../../../../core/services/study';
       display: flex;
       flex-direction: column;
       align-items: center;
+    }
 
-      .card-container {
-        width: 100%;
-        max-width: 480px;
-        height: 260px;
-        perspective: 1000px;
-        cursor: pointer;
+    /* Fiche bristol : bandeau rouge, lignes bleues */
+    .card-container {
+      width: 100%;
+      max-width: 520px;
+      height: 300px;
+      padding: 0;
+      border: 0;
+      background: none;
+      perspective: 1200px;
+      cursor: pointer;
+      color: inherit;
+      text-align: inherit;
+    }
 
-        .card-inner {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          transition: transform 0.6s;
-          transform-style: preserve-3d;
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.7s var(--ease-ink);
+      transform-style: preserve-3d;
 
-          &.flipped { transform: rotateY(180deg); }
+      &.flipped { transform: rotateY(180deg); }
+    }
 
-          .card-front, .card-back {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            backface-visibility: hidden;
-            border-radius: 0.75rem;
-            border: 1px solid #e2e8f0;
-            background: white;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            box-sizing: border-box;
-          }
+    .card-container:hover .card-inner:not(.flipped) { transform: rotateY(-6deg) rotateX(3deg); }
+    .card-container:hover .card-inner.flipped { transform: rotateY(186deg) rotateX(3deg); }
 
-          .card-back {
-            background: #4f46e5;
-            color: white;
-            transform: rotateY(180deg);
-          }
-        }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--grid);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #1d2b5e;
+      background:
+        linear-gradient(var(--margin), var(--margin)) 0 3.2rem / 100% 1.5px no-repeat,
+        repeating-linear-gradient(transparent 0 calc(1.9rem - 1px), #c9d6f2 calc(1.9rem - 1px) 1.9rem) 0 3.2rem / 100% 100% no-repeat,
+        #ffffff;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
 
-        .badge {
-          align-self: flex-start;
-          font-size: 0.75rem;
-          padding: 0.25rem 0.5rem;
-          background: #e0e7ff;
-          color: #4f46e5;
-          border-radius: 0.25rem;
-          font-weight: 600;
+    .card-back {
+      transform: rotateY(180deg);
+      background:
+        linear-gradient(var(--margin), var(--margin)) 0 3.2rem / 100% 1.5px no-repeat,
+        repeating-linear-gradient(transparent 0 calc(1.9rem - 1px), #e8d97a calc(1.9rem - 1px) 1.9rem) 0 3.2rem / 100% 100% no-repeat,
+        #fff8cf;
+    }
 
-          &.response { background: rgba(255,255,255,0.2); color: white; }
-        }
+    .badge { align-self: flex-start; font-size: 0.85rem; font-weight: 700; color: var(--margin); }
+    .card-text { margin: 0; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.4; text-align: center; }
+    .hint { font-size: 0.8rem; color: #8a93b2; text-align: center; }
 
-        .card-text { font-size: 1.15rem; text-align: center; font-weight: 500; }
-        .hint { font-size: 0.75rem; color: #94a3b8; text-align: center; }
-      }
-
-      .controls {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-        margin-top: 1.5rem;
-
-        .btn {
-          padding: 0.5rem 1rem;
-          border: 1px solid #cbd5e1;
-          background: white;
-          border-radius: 0.375rem;
-          cursor: pointer;
-          font-weight: 500;
-
-          &:hover { background: #f8fafc; }
-        }
-      }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-top: 2rem;
+      .count { font-weight: 700; color: var(--ink-soft); min-width: 3.5rem; text-align: center; }
+      .btn-paper { padding: 0.55rem 1rem; }
     }
   `]
 })

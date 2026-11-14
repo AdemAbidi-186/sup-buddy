@@ -36,13 +36,13 @@ import { AnalyticsService } from '../../../../core/services/analytics';
   `,
   styles: [`
     .concept-card {
-      background: white;
+      background: var(--surface-card);
       padding: 1.5rem;
       border-radius: 0.75rem;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-subtle);
 
       h3 { margin-top: 0; margin-bottom: 0.25rem; font-size: 1.1rem; }
-      .subtitle { color: #64748b; font-size: 0.85rem; margin-bottom: 1.5rem; }
+      .subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
 
       .concepts-list {
         display: flex;
@@ -62,13 +62,13 @@ import { AnalyticsService } from '../../../../core/services/analytics';
             .subject-tag {
               font-size: 0.75rem;
               padding: 0.2rem 0.5rem;
-              background: #e0e7ff;
-              color: #4f46e5;
+              background: var(--primary-light);
+              color: var(--primary);
               border-radius: 0.25rem;
               font-weight: 600;
             }
 
-            .topic-title { font-weight: 600; color: #0f172a; font-size: 0.95rem; }
+            .topic-title { font-weight: 600; color: var(--text-main); font-size: 0.95rem; }
           }
 
           .progress-bar-wrapper {
@@ -79,7 +79,7 @@ import { AnalyticsService } from '../../../../core/services/analytics';
             .progress-bar {
               flex: 1;
               height: 10px;
-              background: #f1f5f9;
+              background: var(--surface-sunken);
               border-radius: 999px;
               overflow: hidden;
 
@@ -88,9 +88,9 @@ import { AnalyticsService } from '../../../../core/services/analytics';
                 border-radius: 999px;
                 transition: width 0.4s ease;
 
-                &.mastered { background: #10b981; }
-                &.review { background: #f59e0b; }
-                &.critical { background: #ef4444; }
+                &.mastered { background: var(--success); }
+                &.review { background: var(--warning); }
+                &.critical { background: var(--danger); }
               }
             }
 
@@ -99,7 +99,7 @@ import { AnalyticsService } from '../../../../core/services/analytics';
               font-weight: 700;
               min-width: 40px;
               text-align: right;
-              color: #475569;
+              color: var(--text-muted);
             }
           }
         }

@@ -1,45 +1,48 @@
-<div class="login-wrapper">
-  <div class="login-card glass-card">
-    <div class="brand-header">
-      <div class="logo-icon">
-        <ng-icon name="heroCpuChip"></ng-icon>
-      </div>
-      <h2>Sup'Buddy</h2>
-      <p>Connectez-vous à votre espace d'apprentissage AI RAG</p>
-    </div>
+<div class="login-wrapper grid-paper">
+  <a routerLink="/" class="brand">
+    <span class="logo-mark" aria-hidden="true">S</span>
+    <span>Sup'Buddy</span>
+  </a>
+
+  <div class="login-card">
+    <h1>Reprendre vos révisions</h1>
+    <p class="intro">Connectez-vous pour retrouver vos cours, vos questions et vos quiz.</p>
 
     <form (ngSubmit)="onLogin()">
       <div class="form-group">
-        <label for="email">
-          <ng-icon name="heroEnvelope" class="label-icon"></ng-icon>
-          <span>Adresse Email</span>
-        </label>
-        <input 
-          type="email" 
-          id="email"
-          [(ngModel)]="email" 
-          name="email" 
-          placeholder="etudiant@supbuddy.fr" 
-          required 
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="role">
-          <ng-icon name="heroUserGroup" class="label-icon"></ng-icon>
-          <span>Rôle de test</span>
-        </label>
-        <div class="select-wrapper">
-          <select id="role" [(ngModel)]="selectedRole" name="role">
-            <option value="student">Étudiant</option>
-            <option value="admin">Administrateur</option>
-          </select>
+        <label for="email">Adresse e-mail</label>
+        <div class="field">
+          <ng-icon name="heroEnvelope" class="field-icon"></ng-icon>
+          <input
+            type="email"
+            id="email"
+            [(ngModel)]="email"
+            name="email"
+            placeholder="prenom.nom@ecole.fr"
+            autocomplete="email"
+            required
+          />
         </div>
       </div>
 
-      <button type="submit" class="btn-submit primary-gradient">
-        <span>Se connecter</span>
-        <ng-icon name="heroArrowRightOnRectangle" class="btn-icon"></ng-icon>
+      <fieldset class="form-group">
+        <legend>Rôle de test</legend>
+        <div class="role-toggle">
+          <label [class.on]="selectedRole === 'student'">
+            <input type="radio" name="role" value="student" [(ngModel)]="selectedRole" />
+            Étudiant
+          </label>
+          <label [class.on]="selectedRole === 'admin'">
+            <input type="radio" name="role" value="admin" [(ngModel)]="selectedRole" />
+            Administrateur
+          </label>
+          <span class="thumb" [class.right]="selectedRole === 'admin'" aria-hidden="true"></span>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn-ink btn-submit">
+        Se connecter
+        <ng-icon name="heroArrowRightOnRectangle"></ng-icon>
       </button>
     </form>
   </div>

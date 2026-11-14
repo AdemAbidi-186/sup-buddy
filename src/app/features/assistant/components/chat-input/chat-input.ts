@@ -21,20 +21,20 @@ import { FormsModule } from '@angular/forms';
       display: flex;
       gap: 0.5rem;
       padding: 1rem;
-      background: #ffffff;
-      border-top: 1px solid #e2e8f0;
+      background: var(--surface-card);
+      border-top: 1px solid var(--border-subtle);
       
       input {
         flex: 1;
         padding: 0.75rem 1rem;
-        border: 1px solid #cbd5e1;
+        border: 1px solid var(--border-strong);
         border-radius: 0.5rem;
         outline: none;
       }
 
       button {
         padding: 0.75rem 1.5rem;
-        background: #4f46e5;
+        background: var(--primary);
         color: white;
         border: none;
         border-radius: 0.5rem;

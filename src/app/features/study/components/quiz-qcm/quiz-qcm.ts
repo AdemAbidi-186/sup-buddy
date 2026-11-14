@@ -8,113 +8,199 @@ import { StudyService } from '../../../../core/services/study';
     <div class="quiz-card">
       @if (currentIndex() < questions().length) {
         <div class="header">
-          <span class="progress">Question {{ currentIndex() + 1 }} / {{ questions().length }}</span>
-          <span class="source-badge">📄 {{ currentQuestion.sourceDoc }} (p. {{ currentQuestion.sourcePage }})</span>
+          <span class="progress">Question {{ currentIndex() + 1 }} sur {{ questions().length }}</span>
+          <span class="source-badge">{{ currentQuestion.sourceDoc }}, p. {{ currentQuestion.sourcePage }}</span>
+        </div>
+        <div class="track" aria-hidden="true">
+          <span class="track-fill" [style.width.%]="(currentIndex() + (submitted() ? 1 : 0)) / questions().length * 100"></span>
         </div>
 
-        <h3 class="question-text">{{ currentQuestion.question }}</h3>
+        @for (q of [currentQuestion]; track currentIndex()) {
+          <div class="question-block">
+            <h2 class="question-text">{{ q.question }}</h2>
 
-        <div class="options-list">
-          @for (option of currentQuestion.options; track $index) {
-            <button 
-              class="option-btn"
-              [class.selected]="selectedAnswer() === $index"
-              [class.correct]="submitted() && $index === currentQuestion.correctAnswerIndex"
-              [class.wrong]="submitted() && selectedAnswer() === $index && $index !== currentQuestion.correctAnswerIndex"
-              [disabled]="submitted()"
-              (click)="selectOption($index)">
-              {{ option }}
-            </button>
-          }
-        </div>
+            <div class="options-list">
+              @for (option of q.options; track $index) {
+                <button
+                  class="option-btn"
+                  [class.selected]="selectedAnswer() === $index"
+                  [class.correct]="submitted() && $index === q.correctAnswerIndex"
+                  [class.wrong]="submitted() && selectedAnswer() === $index && $index !== q.correctAnswerIndex"
+                  [disabled]="submitted()"
+                  (click)="selectOption($index)">
+                  <span class="letter">{{ letters[$index] }}</span>
+                  <span class="option-text">{{ option }}</span>
+                </button>
+              }
+            </div>
 
-        @if (submitted()) {
-          <div class="explanation-box" [class.is-correct]="selectedAnswer() === currentQuestion.correctAnswerIndex">
-            <strong>{{ selectedAnswer() === currentQuestion.correctAnswerIndex ? '✅ Explication :' : '❌ Explication :' }}</strong>
-            <p>{{ currentQuestion.explanation }}</p>
+            @if (submitted()) {
+              <div class="explanation-box" [class.is-correct]="selectedAnswer() === q.correctAnswerIndex">
+                <strong>{{ selectedAnswer() === q.correctAnswerIndex ? 'Bonne réponse.' : 'Pas tout à fait.' }}</strong>
+                <p>{{ q.explanation }}</p>
+              </div>
+            }
           </div>
         }
 
         <div class="actions">
           @if (!submitted()) {
-            <button class="btn btn-primary" [disabled]="selectedAnswer() === null" (click)="submit()">Valider</button>
+            <button class="btn-ink" [disabled]="selectedAnswer() === null" (click)="submit()">Valider ma réponse</button>
           } @else {
-            <button class="btn btn-primary" (click)="next()">Question suivante ➔</button>
+            <button class="btn-ink" (click)="next()">Question suivante</button>
           }
         </div>
       } @else {
         <div class="completed-state">
-          <h3>🎉 Quiz Terminé !</h3>
-          <p>Score final : <strong>{{ score() }} / {{ questions().length }}</strong></p>
-          <button class="btn btn-primary" (click)="reset()">Recommencer</button>
+          <p class="score"><span class="marker">{{ score() }} / {{ questions().length }}</span></p>
+          <h2>Quiz terminé</h2>
+          <p>Les questions ratées reviendront dans votre prochaine session.</p>
+          <button class="btn-paper" (click)="reset()">Refaire le quiz</button>
         </div>
       }
     </div>
   `,
   styles: [`
     .quiz-card {
-      background: white;
-      padding: 1.75rem;
-      border-radius: 0.75rem;
-      border: 1px solid #e2e8f0;
+      background: var(--sheet);
+      padding: 1.75rem 2rem 2rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--grid);
+      box-shadow: var(--shadow-md);
+    }
 
-      .header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1rem;
-        font-size: 0.85rem;
-        .progress { color: #64748b; font-weight: 600; }
-        .source-badge { background: #f1f5f9; padding: 0.25rem 0.5rem; border-radius: 0.25rem; color: #4f46e5; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      .progress { color: var(--ink-soft); font-weight: 700; }
+      .source-badge { color: var(--pen); }
+    }
+
+    .track {
+      height: 4px;
+      margin: 0.75rem 0 1.75rem;
+      background: var(--surface-sunken);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .track-fill { display: block; height: 100%; background: var(--pen); transition: width 0.5s var(--ease-ink); }
+
+    .question-block { animation: q-in 0.45s var(--ease-out); }
+    @keyframes q-in { from { opacity: 0; transform: translateX(16px); } }
+
+    .question-text { margin: 0; font-size: 1.45rem; color: var(--ink); }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin: 1.5rem 0;
+    }
+
+    .option-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      text-align: left;
+      padding: 0.8rem 1rem;
+      border: 1.5px solid var(--grid);
+      border-radius: var(--radius-md);
+      background: var(--sheet);
+      color: var(--ink);
+      cursor: pointer;
+      isolation: isolate;
+      overflow: hidden;
+      transition: border-color var(--transition-fast);
+
+      .letter {
+        flex-shrink: 0;
+        width: 1.8rem;
+        height: 1.8rem;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        border: 1.5px solid currentColor;
+        font-size: 0.82rem;
+        font-weight: 700;
+        transition: background-color var(--transition-fast), color var(--transition-fast);
       }
 
-      .question-text { margin-top: 0; font-size: 1.15rem; color: #0f172a; }
-
-      .options-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        margin: 1.5rem 0;
-
-        .option-btn {
-          text-align: left;
-          padding: 0.85rem 1rem;
-          border: 1px solid #cbd5e1;
-          border-radius: 0.5rem;
-          background: white;
-          cursor: pointer;
-          font-size: 0.95rem;
-          transition: all 0.2s;
-
-          &:hover:not([disabled]) { border-color: #4f46e5; background: #f8fafc; }
-          &.selected { border-color: #4f46e5; background: #e0e7ff; color: #4f46e5; font-weight: 600; }
-          &.correct { background: #d1fae5 !important; border-color: #10b981 !important; color: #065f46 !important; }
-          &.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
-        }
+      /* Surligneur posé sur la réponse choisie */
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--highlight-soft);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.35s var(--ease-ink);
       }
 
-      .explanation-box {
-        padding: 1rem;
-        border-radius: 0.5rem;
-        background: #f8fafc;
-        border-left: 4px solid #64748b;
-        margin-bottom: 1.5rem;
+      &:hover:not([disabled]) { border-color: var(--ink-faint); }
+      &[disabled] { cursor: default; }
 
-        &.is-correct { border-left-color: #10b981; background: #ecfdf5; }
-        p { margin: 0.25rem 0 0 0; font-size: 0.9rem; }
+      &.selected {
+        border-color: var(--ink);
+        &::before { transform: scaleX(1); }
       }
 
-      .actions { display: flex; justify-content: flex-end; }
-      .btn-primary { background: #4f46e5; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; cursor: pointer; font-weight: 600; }
-      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+      &.correct {
+        border-color: var(--success);
+        color: var(--success-ink);
+        &::before { background: var(--success-light); transform: scaleX(1); }
+        .letter { background: var(--success); border-color: var(--success); color: #fff; }
+      }
 
-      .completed-state { text-align: center; padding: 2rem 0; }
+      &.wrong {
+        border-color: var(--danger);
+        color: var(--danger-ink);
+        animation: shake 0.4s;
+        &::before { background: var(--danger-light); }
+        .option-text { text-decoration: line-through; text-decoration-color: var(--danger); }
+        .letter { background: var(--danger); border-color: var(--danger); color: #fff; }
+      }
+    }
+
+    @keyframes shake {
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+
+    .explanation-box {
+      padding: 1rem 1.15rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-sunken);
+      border-left: 3px solid var(--margin);
+      margin-bottom: 1.5rem;
+      animation: q-in 0.35s var(--ease-out);
+
+      &.is-correct { border-left-color: var(--success); }
+      strong { color: var(--ink); }
+      p { margin: 0.3rem 0 0; color: var(--ink-soft); line-height: 1.55; }
+    }
+
+    .actions { display: flex; justify-content: flex-end; }
+    .btn-ink:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+    .completed-state {
+      text-align: center;
+      padding: 1.5rem 0 0.5rem;
+      .score { margin: 0; font-family: var(--font-display); font-size: 3.5rem; }
+      h2 { margin: 0.5rem 0; color: var(--ink); }
+      p { color: var(--ink-soft); }
     }
   `]
 })
 export class QuizQcm {
   studyService = inject(StudyService);
   questions = this.studyService.quizQuestions;
+  letters = 'ABCDEF';
 
   currentIndex = signal(0);
   selectedAnswer = signal<number | null>(null);

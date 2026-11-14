@@ -22,21 +22,21 @@ import { ChatService } from '../../../../core/services/chat';
       align-items: center;
       gap: 0.75rem;
       padding: 0.75rem 1.25rem;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--border-subtle);
 
-      .label { font-size: 0.85rem; font-weight: 600; color: #475569; }
+      .label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
 
       select {
         padding: 0.4rem 0.75rem;
         border-radius: 0.375rem;
-        border: 1px solid #cbd5e1;
-        background: white;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-card);
         font-size: 0.85rem;
         outline: none;
         cursor: pointer;
 
-        &:focus { border-color: #4f46e5; }
+        &:focus { border-color: var(--primary); }
       }
     }
   `]
