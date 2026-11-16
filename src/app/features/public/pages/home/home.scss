@@ -150,38 +150,7 @@ h1 {
   to { opacity: 1; transform: rotate(1.2deg); }
 }
 
-/* --- Méthode --------------------------------------------------------- */
-.method {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 3rem 0 4rem;
-
-  h2 { margin: 0 0 2rem; font-size: clamp(1.7rem, 3vw, 2.3rem); color: var(--ink); }
-}
-
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 2px solid var(--ink);
-
-  li {
-    padding: 1.5rem 1.75rem 0 0;
-    & + li { padding-left: 1.75rem; border-left: 1px solid var(--grid); }
-  }
-
-  .num { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; color: var(--pen); }
-  h3 { margin: 0.75rem 0 0.5rem; font-size: 1.3rem; color: var(--ink); }
-  p { margin: 0; max-width: 32ch; color: var(--ink-soft); line-height: 1.6; }
-}
-
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; }
   .demo { margin-bottom: 2.5rem; }
-  .steps {
-    grid-template-columns: 1fr;
-    li, li + li { padding: 1.25rem 0; border-left: 0; border-bottom: 1px solid var(--grid); }
-  }
 }

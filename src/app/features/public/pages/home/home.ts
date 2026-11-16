@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicShell } from '../../../../shared/components/public-shell/public-shell';
+import { ApertureExplainerComponent } from '../../../../shared/components/aperture-explainer/aperture-explainer.component';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import { 
   heroFolderOpen, 
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, NgIconComponent, PublicShell],
+  imports: [RouterLink, NgIconComponent, PublicShell, ApertureExplainerComponent],
   providers: [
     provideIcons({
       heroFolderOpen,
