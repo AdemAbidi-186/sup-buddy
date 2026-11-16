@@ -18,134 +18,15 @@
   </div>
 
   <!-- Cadre de projection : une salle d'essai en volume, vue en isométrie -->
-  <div class="frame" #frame [class.is-live]="shown() === 2">
+  <div class="frame" #frame [class.is-live]="shown() === 2" [class.is-xray]="xray()">
     <div class="viewport" #viewport aria-hidden="true" (pointermove)="onPointer($event)" (pointerleave)="onPointer(null)">
-      <div class="rig" #rig>
-        <div class="dolly" data-anim="dolly">
-          <div class="pitch" data-anim="pitch">
-            <div class="cam" data-anim="cam">
-              <div class="orbit" data-anim="orbit">
-                <div class="yaw" data-anim="yaw">
+      <div class="rig"><ng-container [ngTemplateOutlet]="scene" /></div>
 
-                  <!-- Plancher : 64 dalles montées sur vérins -->
-                  <div class="floor">
-                    @for (t of tiles; track $index) {
-                      <div class="box tile" data-anim="tile" [style.left.px]="t.x" [style.top.px]="t.y"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    }
-                  </div>
-
-                  <!-- 01 : la presse et la pile -->
-                  <div class="set" [class.is-on]="shown() === 0">
-                    <!-- ombre portée de la presse : se resserre quand elle descend -->
-                    <div class="shadow" data-anim="shadow" style="left: 230px; top: 230px; width: 180px; height: 180px"></div>
-
-                    <div class="group student" data-anim="student" style="left: 290px; top: 290px">
-                      <div class="box ink" style="left: 18px; top: 22px; --w: 24px; --d: 16px; --h: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box ink" style="left: 12px; top: 19px; --w: 36px; --d: 22px; --h: 40px; --z: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box ink" style="left: 18px; top: 18px; --w: 24px; --d: 24px; --h: 24px; --z: 76px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box hazard-flat" style="left: 13px; top: 13px; --w: 34px; --d: 34px; --h: 5px; --z: 100px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    </div>
-
-                    @for (s of slabs; track s) {
-                      <div class="box slab" data-anim="slab" style="left: 280px; top: 268px; --w: 80px; --d: 104px; --h: 7px">
-                        <i class="t"><b>PDF</b><u></u><u></u><u></u></i><i class="s"></i><i class="e"></i>
-                        @if (s === slabs.length - 1) {
-                          <span class="anchor" data-anchor="load" style="left: 40px; top: 104px; --az: 4px"></span>
-                        }
-                      </div>
-                    }
-
-                    <!-- feuilles éjectées et poussière au moment du choc -->
-                    @for (s of sheets; track s) {
-                      <div class="box slab small sheet" data-anim="sheet" style="left: 298px; top: 294px; --w: 44px; --d: 52px; --h: 2px">
-                        <i class="t"><b>PDF</b></i><i class="s"></i><i class="e"></i>
-                      </div>
-                    }
-                    @for (d of dust; track d) {
-                      <span class="dust" data-anim="dust" style="left: 320px; top: 320px"></span>
-                    }
-
-                    <div class="group" data-anim="crusher" style="left: 230px; top: 230px">
-                      <div class="box ink" style="left: 70px; top: 70px; --w: 40px; --d: 40px; --h: 700px; --z: 46px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box hazard" style="left: 0; top: 0; --w: 180px; --d: 180px; --h: 46px"><i class="t"></i><i class="s"></i><i class="e"></i></div>                    </div>
-                  </div>
-
-                  <!-- 02 : le tapis et l'indexeur -->
-                  <div class="set" [class.is-on]="shown() === 1">
-                    <!-- Plan au sol : chaque cote part d'un objet et s'arrête sur un autre -->
-                    <svg class="plan" viewBox="0 0 480 480">
-                      <path data-anim="bp" d="M0 194H186M0 186V202M186 186V202" />
-                      <path data-anim="bp" d="M186 162H304M186 154V170M304 154V170" />
-                      <path data-anim="bp" class="route" d="M304 286H431V300" />
-                      <path data-anim="bp" d="M424 291L431 300L438 291" />
-                      <text x="70" y="180" text-anchor="middle" data-anim="bp-text">FLUX 214 PDF</text>
-                      <text x="245" y="146" text-anchor="middle" data-anim="bp-text">768 DIM.</text>
-                    </svg>
-
-                    <div class="box belt" style="left: 0; top: 210px; --w: 480px; --d: 60px; --h: 22px; --z: 10px"><i class="t" data-anim="belt"></i><i class="s"></i><i class="e"></i></div>
-
-                    @for (f of feed; track f) {
-                      <div class="box slab small" data-anim="feed" style="left: 0; top: 214px; --w: 44px; --d: 52px; --h: 5px">
-                        <i class="t"><b>PDF</b></i><i class="s"></i><i class="e"></i>
-                      </div>
-                    }
-
-                    <!-- Portique de lecture : deux montants, une traverse, une nappe laser -->
-                    <div class="box ink" style="left: 94px; top: 198px; --w: 8px; --d: 8px; --h: 78px; --z: 10px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    <div class="box ink" style="left: 94px; top: 274px; --w: 8px; --d: 8px; --h: 78px; --z: 10px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    <div class="box ink" style="left: 94px; top: 198px; --w: 8px; --d: 84px; --h: 8px; --z: 88px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    <div class="box scan-sheet" data-anim="sheetlight" style="left: 97px; top: 206px; --w: 1px; --d: 68px; --h: 56px; --z: 32px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    <div class="box laser" data-anim="laser" style="left: 95px; top: 206px; --w: 6px; --d: 68px; --h: 3px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    <span class="anchor" data-anchor="scan" style="left: 98px; top: 278px; --az: 96px"></span>
-
-                    <div class="box ink machine" data-anim="machine" style="left: 186px; top: 176px; --w: 118px; --d: 128px; --h: 130px; --z: 10px">
-                      <i class="t"></i>
-                      <i class="s"><span>Indexeur RAG</span><span class="gauge"><span data-anim="gauge"></span></span></i>
-                      <i class="e"></i>
-                    </div>
-                    <div class="box yellow" data-anim="lamp" style="left: 236px; top: 232px; --w: 18px; --d: 18px; --h: 12px; --z: 140px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    <span class="anchor" data-anchor="machine" style="left: 245px; top: 241px; --az: 152px"></span>
-
-                    <!-- Bac de sortie, au bout du tapis -->
-                    <div class="box tray" style="left: 392px; top: 300px; --w: 78px; --d: 72px; --h: 22px; --z: 10px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    <span class="anchor" data-anchor="tray" style="left: 470px; top: 336px; --az: 20px"></span>
-
-                    @for (c of cards; track c.page) {
-                      <div class="box yellow card" data-anim="card" style="left: 230px; top: 217px; --w: 74px; --d: 46px; --h: 5px">
-                        <i class="t"><span>{{ c.file }}</span><b>// {{ c.page }}</b></i><i class="s"></i><i class="e"></i>
-                      </div>
-                    }
-                  </div>
-
-                  <!-- 03 : les parois se dressent, le sujet sur son socle -->
-                  <div class="set" [class.is-on]="shown() === 2">
-                    @for (p of panels; track p) {
-                      <div class="box ink panel" data-anim="panel-n" [style.left.px]="p * 120 + 4" style="top: -16px; --w: 112px; --d: 12px; --h: 170px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box ink panel" data-anim="panel-w" [style.top.px]="p * 120 + 4" style="left: -16px; --w: 12px; --d: 112px; --h: 170px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    }
-
-                    <div class="group student" data-anim="student2" style="left: 210px; top: 210px">
-                      <div class="box ink" style="left: 18px; top: 22px; --w: 24px; --d: 16px; --h: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box ink" style="left: 12px; top: 19px; --w: 36px; --d: 22px; --h: 40px; --z: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box ink" style="left: 18px; top: 18px; --w: 24px; --d: 24px; --h: 24px; --z: 76px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                      <div class="box hazard-flat" style="left: 13px; top: 13px; --w: 34px; --d: 34px; --h: 5px; --z: 100px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-                    </div>
-
-                    <!-- faisceau entre le socle et la carte citée -->
-                    <div class="box beam" data-anim="beam" style="left: 228px; top: 228px; --w: 24px; --d: 24px; --h: 70px; --z: 138px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
-
-                    <div class="box yellow card" data-anim="halo" style="left: 203px; top: 217px; --w: 74px; --d: 46px; --h: 5px">
-                      <i class="t"><span>Thermo.pdf</span><b>// p. 12</b></i><i class="s"></i><i class="e"></i>
-                      <span class="anchor" data-anchor="halo" style="left: 37px; top: 23px; --az: 5px"></span>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <!-- Loupe à rayons X : la même salle au trait, découpée en cercle autour du curseur -->
+      <div class="lens" #lens [class.is-on]="lensOn()">
+        <div class="rig"><ng-container [ngTemplateOutlet]="scene" /></div>
       </div>
+      <span class="lens-ring" #lensRing [class.is-on]="lensOn()"></span>
 
       <!-- Annotations à plat, posées sur la pellicule -->
       <div class="hud" [class.is-on]="shown() === 0">
@@ -160,45 +41,66 @@
         <p class="callout" data-anim="h1-call" data-src="out" style="right: 5%; top: 62%"><span>Sortie</span><b>fichier + page d'origine</b></p>
       </div>
 
+      <span class="grain"></span>
       <span class="reg reg-tl"></span><span class="reg reg-tr"></span>
       <span class="reg reg-bl"></span><span class="reg reg-br"></span>
     </div>
 
     <!-- 03 : démonstration interactive, à plat devant la salle -->
     <div class="chamber" [class.is-on]="shown() === 2" [attr.aria-hidden]="shown() !== 2" [attr.inert]="shown() !== 2 ? '' : null">
-      <article class="qa" data-anim="reveal" aria-label="Exemple de réponse citée">
-        <header class="card-head"><span>Requête 0412</span><span>rappel instantané</span></header>
-        <p class="q"><span class="who">Vous</span>Pourquoi le rendement d'un moteur thermique reste-t-il inférieur à 1 ?</p>
-        <p class="a">
-          <span class="who">Sup'Buddy</span>
-          Une partie de la chaleur reçue doit toujours être cédée à la source froide.
-          Le rendement maximal, celui de Carnot, vaut η = 1 − T<sub>F</sub>/T<sub>C</sub> :
-          il n'atteint 1 que si T<sub>F</sub> = 0 K.
-        </p>
-        <button type="button" class="cite" data-src="cite" (click)="toggleExcerpt()" [attr.aria-expanded]="excerptOpen()" aria-controls="ax-excerpt">
-          Physique_Thermodynamique.pdf <b>// p. 12</b>
+      <!-- Lecteur de cartes perforées : chaque carte pose une question au moteur -->
+      <div class="reader" data-anim="reveal" role="group" aria-label="Poser une question">
+        <div class="slot" aria-hidden="true">
+          <span class="slot-mouth" #slot></span>
+          <span class="slot-lamp" [class.is-busy]="feeding()"></span>
+        </div>
+        <div class="deck">
+          @for (c of queries; track c.id; let i = $index) {
+            <button
+              type="button"
+              class="punch"
+              (click)="insert(i, $event.currentTarget)"
+              (pointerenter)="audio.tick(0.1)"
+              [disabled]="feeding()"
+              [class.is-loaded]="queryIndex() === i"
+              [attr.aria-pressed]="queryIndex() === i">
+              <span class="holes" aria-hidden="true">
+                @for (h of c.holes; track $index) { <i [class.on]="h"></i> }
+              </span>
+              <span class="punch-label">{{ c.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <article class="qa" data-anim="reveal" #qa aria-live="polite" aria-label="Réponse citée">
+        <header class="card-head"><span>Requête {{ query().id }}</span><span>rappel instantané</span></header>
+        <p class="q"><span class="who">Vous</span>{{ query().question }}</p>
+        <p class="a"><span class="who">Sup'Buddy</span><span [innerHTML]="query().answer"></span></p>
+        <button type="button" class="cite" #cite data-src="cite" (click)="toggleExcerpt()" [attr.aria-expanded]="excerptOpen()" aria-controls="ax-excerpt">
+          {{ query().file }} <b>// {{ query().page }}</b>
         </button>
         <div class="excerpt" id="ax-excerpt" [class.open]="excerptOpen()">
           <div>
-            <p>
-              <mark>Théorème de Carnot. Aucun moteur ditherme ne peut dépasser le rendement d'un moteur
-              réversible fonctionnant entre les mêmes sources : η<sub>max</sub> = 1 − T<sub>F</sub>/T<sub>C</sub>.</mark>
-            </p>
+            <p><mark [innerHTML]="query().excerpt"></mark></p>
           </div>
         </div>
       </article>
 
-      <article class="qcm" data-anim="reveal" aria-labelledby="ax-qcm-q">
+      <article class="qcm" data-anim="reveal" #qcmCard aria-labelledby="ax-qcm-q">
         <header class="card-head"><span>QCM généré</span><span>chap. 2, p. 12</span></header>
         <p class="qcm-q" id="ax-qcm-q">
           Un moteur de Carnot fonctionne entre T<sub>C</sub> = 600 K et T<sub>F</sub> = 300 K. Son rendement vaut :
         </p>
+        <!-- Easter egg : la loupe à rayons X lit aussi le QCM et trahit la bonne réponse -->
+        <div class="peek" #peekWrap (pointermove)="peek($event)" (pointerleave)="peek(null)">
         <ol class="options">
           @for (opt of options; track opt.key; let i = $index) {
             <li>
               <button
                 type="button"
                 (click)="pick(i)"
+                (pointerenter)="picked() === null && audio.tick(0.08)"
                 [disabled]="picked() !== null"
                 [class.is-right]="picked() !== null && i === 1"
                 [class.is-wrong]="picked() === i && i !== 1">
@@ -207,14 +109,29 @@
             </li>
           }
         </ol>
+          @if (picked() === null) {
+            <ol class="options xray-key" aria-hidden="true">
+              @for (opt of options; track opt.key; let i = $index) {
+                <li [class.is-right]="i === 1">
+                  <span class="key">{{ opt.key }}</span>{{ opt.label }}
+                  <span class="score">{{ i === 1 ? '✓ ' : '' }}{{ opt.score }}</span>
+                </li>
+              }
+            </ol>
+            <span class="peek-ring" aria-hidden="true"></span>
+          }
+        </div>
         <div class="verdict" aria-live="polite">
-          <span class="stamp" #qcmStamp [class.is-visible]="picked() !== null" [class.is-wrong]="picked() !== null && !isCorrect()">
-            {{ isCorrect() ? 'Juste' : 'À revoir' }}
+          <span class="stamp" #qcmStamp [class.is-visible]="picked() !== null" [class.is-wrong]="picked() !== null && !isCorrect()" [class.is-cheat]="cheated()">
+            {{ cheated() ? 'Triché' : isCorrect() ? 'Juste' : 'À revoir' }}
           </span>
           @if (picked() !== null) {
             <p>
               η = 1 − 300/600 = 50 %.
               <span class="src">Source : Physique_Thermodynamique.pdf, p. 12</span>
+              @if (cheated()) {
+                <span class="src">Réponse lue aux rayons X. Refaites-le sans regarder.</span>
+              }
             </p>
             <button type="button" class="again" (click)="resetQcm()">Refaire le QCM</button>
           }
@@ -225,7 +142,7 @@
     <!-- Lignes de rappel : recalculées à chaque image pour suivre la salle en volume -->
     <svg class="leaders" aria-hidden="true">
       @for (l of leaderSlots; track l) {
-        <g class="leader" data-leader><path pathLength="1" /><circle r="0" /></g>
+        <g class="leader" data-leader><path class="under" pathLength="1" /><path pathLength="1" /><circle r="0" /></g>
       }
     </svg>
 
@@ -289,5 +206,185 @@
     <div class="meter" role="progressbar" aria-label="Avancement de l'étape" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progressNow()">
       <span class="meter-fill" [style.width.%]="progressPct()"></span>
     </div>
+
+    <!-- Interrupteurs du pupitre : leur voyant s'allume quand ils sont enclenchés -->
+    <div class="switches">
+      <button type="button" class="switch" (click)="toggleXray()" [attr.aria-pressed]="xray()">
+        <span class="led" aria-hidden="true"></span>[ SCHEMATIC X-RAY ]
+      </button>
+      <button type="button" class="switch" (click)="toggleSfx()" [attr.aria-pressed]="audio.enabled()">
+        <span class="led" aria-hidden="true"></span>[ SFX: {{ audio.enabled() ? 'ON' : 'OFF' }} ]
+      </button>
+    </div>
   </div>
 </section>
+
+<!-- La salle en volume : rendue une fois en clair, une fois sous la loupe -->
+<ng-template #scene>
+  <div class="dolly" data-anim="dolly">
+    <div class="pitch" data-anim="pitch">
+      <div class="cam" data-anim="cam">
+        <div class="orbit" data-anim="orbit">
+          <div class="yaw" data-anim="yaw">
+
+            <!-- Plancher : 64 dalles montées sur vérins -->
+            <div class="floor">
+              @for (t of tiles; track $index) {
+                <div class="box tile" data-anim="tile" [style.left.px]="t.x" [style.top.px]="t.y"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              }
+            </div>
+
+            <!-- 01 : la presse et la pile -->
+            <div class="set" [class.is-on]="shown() === 0">
+              <!-- ombre portée de la presse : se resserre quand elle descend -->
+              <div class="shadow" data-anim="shadow" style="left: 230px; top: 230px; width: 180px; height: 180px"></div>
+
+              <!-- Rayons X : des passages épars, aucun lien entre eux -->
+              <svg class="xr-plane" viewBox="0 0 220 220" style="left: 210px; top: 210px; width: 220px; height: 220px; --pz: 12px">
+                <rect class="xr-frame" x="1" y="1" width="218" height="218" />
+                @for (n of looseNodes; track $index) {
+                  <rect class="xr-chunk" [attr.x]="n.x - 4" [attr.y]="n.y - 3" width="8" height="6" />
+                }
+                <text x="8" y="212">3 870 passages, 0 lien</text>
+              </svg>
+
+              <div class="group student" data-anim="student" style="left: 290px; top: 290px">
+                <div class="box ink" style="left: 18px; top: 22px; --w: 24px; --d: 16px; --h: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box ink" style="left: 12px; top: 19px; --w: 36px; --d: 22px; --h: 40px; --z: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box ink" style="left: 18px; top: 18px; --w: 24px; --d: 24px; --h: 24px; --z: 76px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box hazard-flat" style="left: 13px; top: 13px; --w: 34px; --d: 34px; --h: 5px; --z: 100px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              </div>
+
+              @for (s of slabs; track s) {
+                <div class="box slab" data-anim="slab" style="left: 280px; top: 268px; --w: 80px; --d: 104px; --h: 7px">
+                  <i class="t"><b>PDF</b><u></u><u></u><u></u></i><i class="s"></i><i class="e"></i>
+                  @if (s === slabs.length - 1) {
+                    <span class="anchor" data-anchor="load" style="left: 40px; top: 104px; --az: 4px"></span>
+                  }
+                </div>
+              }
+
+              <!-- feuilles éjectées et poussière au moment du choc -->
+              @for (s of sheets; track s) {
+                <div class="box slab small loose" data-anim="sheet" style="left: 298px; top: 294px; --w: 44px; --d: 52px; --h: 2px">
+                  <i class="t"><b>PDF</b></i><i class="s"></i><i class="e"></i>
+                </div>
+              }
+              @for (d of dust; track d) {
+                <span class="dust" data-anim="dust" style="left: 320px; top: 320px"></span>
+              }
+
+              <div class="group" data-anim="crusher" style="left: 230px; top: 230px">
+                <div class="box ink" style="left: 70px; top: 70px; --w: 40px; --d: 40px; --h: 700px; --z: 46px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box hazard" style="left: 0; top: 0; --w: 180px; --d: 180px; --h: 46px"><i class="t"></i><i class="s"></i><i class="e"></i></div>                    </div>
+            </div>
+
+            <!-- 02 : le tapis et l'indexeur -->
+            <div class="set" [class.is-on]="shown() === 1">
+              <!-- Plan au sol : chaque cote part d'un objet et s'arrête sur un autre -->
+              <svg class="plan" viewBox="0 0 480 480">
+                <path data-anim="bp" d="M0 194H186M0 186V202M186 186V202" />
+                <path data-anim="bp" d="M186 162H304M186 154V170M304 154V170" />
+                <path data-anim="bp" class="route" d="M304 286H431V300" />
+                <path data-anim="bp" d="M424 291L431 300L438 291" />
+                <text x="70" y="180" text-anchor="middle" data-anim="bp-text">FLUX 214 PDF</text>
+                <text x="245" y="146" text-anchor="middle" data-anim="bp-text">768 DIM.</text>
+              </svg>
+
+              <div class="box belt" style="left: 0; top: 210px; --w: 480px; --d: 60px; --h: 22px; --z: 10px"><i class="t" data-anim="belt"></i><i class="s"></i><i class="e"></i></div>
+
+              @for (f of feed; track f) {
+                <div class="box slab small" data-anim="feed" style="left: 0; top: 214px; --w: 44px; --d: 52px; --h: 5px">
+                  <i class="t"><b>PDF</b></i><i class="s"></i><i class="e"></i>
+                </div>
+              }
+
+              <!-- Portique de lecture : deux montants, une traverse, une nappe laser -->
+              <div class="box ink" style="left: 94px; top: 198px; --w: 8px; --d: 8px; --h: 78px; --z: 10px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              <div class="box ink" style="left: 94px; top: 274px; --w: 8px; --d: 8px; --h: 78px; --z: 10px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              <div class="box ink" style="left: 94px; top: 198px; --w: 8px; --d: 84px; --h: 8px; --z: 88px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              <div class="box scan-sheet" data-anim="sheetlight" style="left: 97px; top: 206px; --w: 1px; --d: 68px; --h: 56px; --z: 32px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              <div class="box laser" data-anim="laser" style="left: 95px; top: 206px; --w: 6px; --d: 68px; --h: 3px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              <span class="anchor" data-anchor="scan" style="left: 98px; top: 278px; --az: 96px"></span>
+
+              <div class="box ink machine" data-anim="machine" style="left: 186px; top: 176px; --w: 118px; --d: 128px; --h: 130px; --z: 10px">
+                <i class="t"></i>
+                <i class="s"><span>Indexeur RAG</span><span class="gauge"><span data-anim="gauge"></span></span></i>
+                <i class="e"></i>
+              </div>
+              <div class="box yellow" data-anim="lamp" style="left: 236px; top: 232px; --w: 18px; --d: 18px; --h: 12px; --z: 140px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              <span class="anchor" data-anchor="machine" style="left: 245px; top: 241px; --az: 152px"></span>
+
+              <!-- Rayons X : l'intérieur de l'indexeur, deux étages -->
+              <svg class="xr-plane" viewBox="0 0 118 128" style="left: 186px; top: 176px; width: 118px; height: 128px; --pz: 46px">
+                <rect class="xr-frame" x="1" y="1" width="116" height="126" />
+                @for (c of chunkGrid; track $index) {
+                  <rect class="xr-chunk is-cut" [attr.x]="c.x" [attr.y]="c.y" width="18" height="12" />
+                }
+                <text x="6" y="122">passages de 512 mots</text>
+              </svg>
+              <svg class="xr-plane" viewBox="0 0 118 128" style="left: 186px; top: 176px; width: 118px; height: 128px; --pz: 104px">
+                <rect class="xr-frame" x="1" y="1" width="116" height="126" />
+                @for (n of vectorNodes; track $index) {
+                  @if (n.score) {
+                    <line class="xr-edge" x1="59" y1="62" [attr.x2]="n.x" [attr.y2]="n.y" />
+                    <text class="xr-score" [attr.x]="(59 + n.x) / 2 + 3" [attr.y]="(62 + n.y) / 2 - 3">{{ n.score }}</text>
+                  }
+                  <circle class="xr-node" [class.is-hit]="n.score" [attr.cx]="n.x" [attr.cy]="n.y" r="3.5" />
+                }
+                <circle class="xr-query" cx="59" cy="62" r="5" />
+                <text x="6" y="122">vecteurs, 768 dim.</text>
+              </svg>
+
+              <!-- Bac de sortie, au bout du tapis -->
+              <div class="box tray" style="left: 392px; top: 300px; --w: 78px; --d: 72px; --h: 22px; --z: 10px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              <span class="anchor" data-anchor="tray" style="left: 470px; top: 336px; --az: 20px"></span>
+
+              @for (c of cards; track c.page) {
+                <div class="box yellow card" data-anim="card" style="left: 230px; top: 217px; --w: 74px; --d: 46px; --h: 5px">
+                  <i class="t"><span>{{ c.file }}</span><b>// {{ c.page }}</b></i><i class="s"></i><i class="e"></i>
+                </div>
+              }
+            </div>
+
+            <!-- 03 : les parois se dressent, le sujet sur son socle -->
+            <div class="set" [class.is-on]="shown() === 2">
+              @for (p of panels; track p) {
+                <div class="box ink panel" data-anim="panel-n" [style.left.px]="p * 120 + 4" style="top: -16px; --w: 112px; --d: 12px; --h: 170px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box ink panel" data-anim="panel-w" [style.top.px]="p * 120 + 4" style="left: -16px; --w: 12px; --d: 112px; --h: 170px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              }
+
+              <div class="group student" data-anim="student2" style="left: 210px; top: 210px">
+                <div class="box ink" style="left: 18px; top: 22px; --w: 24px; --d: 16px; --h: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box ink" style="left: 12px; top: 19px; --w: 36px; --d: 22px; --h: 40px; --z: 34px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box ink" style="left: 18px; top: 18px; --w: 24px; --d: 24px; --h: 24px; --z: 76px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+                <div class="box hazard-flat" style="left: 13px; top: 13px; --w: 34px; --d: 34px; --h: 5px; --z: 100px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+              </div>
+
+              <!-- faisceau entre le socle et la carte citée -->
+              <div class="box beam" data-anim="beam" style="left: 228px; top: 228px; --w: 24px; --d: 24px; --h: 70px; --z: 138px"><i class="t"></i><i class="s"></i><i class="e"></i></div>
+
+              <!-- Rayons X : la requête et ses trois plus proches passages -->
+              <svg class="xr-plane" viewBox="0 0 240 240" style="left: 120px; top: 120px; width: 240px; height: 240px; --pz: 64px">
+                <rect class="xr-frame" x="1" y="1" width="238" height="238" />
+                @for (n of query().hits; track $index) {
+                  <line class="xr-edge" [class.is-best]="$first" x1="120" y1="120" [attr.x2]="n.x" [attr.y2]="n.y" />
+                  <circle class="xr-node is-hit" [attr.cx]="n.x" [attr.cy]="n.y" r="5" />
+                  <text class="xr-score" [attr.x]="n.x > 150 ? n.x - 9 : n.x + 9" [attr.y]="n.y + 4" [attr.text-anchor]="n.x > 150 ? 'end' : 'start'">{{ n.score }} // {{ n.page }}</text>
+                }
+                <circle class="xr-query" cx="120" cy="120" r="7" />
+                <text x="8" y="232">similarité cosinus, top 3</text>
+              </svg>
+
+              <div class="box yellow card" data-anim="halo" style="left: 203px; top: 217px; --w: 74px; --d: 46px; --h: 5px">
+                <i class="t"><span>{{ query().short }}</span><b>// {{ query().page }}</b></i><i class="s"></i><i class="e"></i>
+                <span class="anchor" data-anchor="halo" style="left: 37px; top: 23px; --az: 5px"></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-template>
