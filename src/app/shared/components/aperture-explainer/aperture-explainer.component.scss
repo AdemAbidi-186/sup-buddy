@@ -50,8 +50,6 @@
   }
 }
 
-.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-
 /* --- Carton-titre ------------------------------------------------------ */
 
 .slate {
@@ -120,28 +118,296 @@ h2 {
 .frame {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   background: var(--ax-paper);
   border: 2px solid var(--ax-ink);
   border-radius: 2px;
 }
 
-.stage {
+/* --- La salle en volume ------------------------------------------------ */
+
+.viewport {
+  position: relative;
   grid-area: 1 / 1;
-  align-self: center;
-  visibility: hidden;
-
-  &.is-shown { visibility: visible; }
-
-  /* hors flux mais rendu : le cadre prend la hauteur de l'étape affichée,
-     et GSAP peut toujours mesurer les formes cachées */
-  &:not(.is-shown) { position: absolute; top: 0; left: 0; width: 100%; }
+  align-self: start;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(59, 130, 246, 0.08), transparent 62%);
 }
 
-.scene {
+/* scène logique de 760 × 560, mise à l'échelle par --fit (calculé en TS) */
+.rig {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 760px;
+  height: 560px;
+  margin: -280px 0 0 -380px;
+  transform: scale(var(--fit, 1));
+  perspective: 3200px;
+}
+
+.dolly, .pitch, .cam, .orbit, .yaw {
+  position: absolute;
+  left: 140px;
+  top: 76px;
+  width: 480px;
+  height: 480px;
+  transform-style: preserve-3d;
+}
+
+.pitch, .cam, .orbit, .yaw { left: 0; top: 0; }
+
+.cam { transform: rotateX(58deg); }
+.orbit { transform: rotateZ(45deg); }
+
+.floor, .set, .group {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.floor, .set { inset: 0; }
+
+.set { visibility: hidden; }
+.set.is-on { visibility: visible; }
+
+.group {
+  width: 60px;
+  height: 60px;
+}
+
+.student { transform: scale3d(1, 1, var(--sq, 1)); }
+
+/* Boîte : trois faces visibles (dessus, sud, est) */
+.box {
+  --w: 58px;
+  --d: 58px;
+  --h: 10px;
+  --c-t: var(--ax-sheet);
+  --c-s: #D3D8E2;
+  --c-e: #A7B0C2;
+
+  position: absolute;
+  width: var(--w);
+  height: var(--d);
+  transform-style: preserve-3d;
+  transform: translateZ(var(--z, 0px));
+
+  > i {
+    position: absolute;
+    display: block;
+    box-shadow: inset 0 0 0 1.5px var(--ax-ink);
+  }
+
+  > .t {
+    inset: 0;
+    background: var(--c-t);
+    transform: translateZ(var(--h));
+  }
+
+  > .s {
+    left: 0;
+    top: 100%;
+    width: 100%;
+    height: var(--h);
+    background: var(--c-s);
+    transform-origin: 0 0;
+    transform: translateZ(var(--h)) rotateX(-90deg);
+  }
+
+  > .e {
+    left: 100%;
+    top: 0;
+    width: var(--h);
+    height: 100%;
+    background: var(--c-e);
+    transform-origin: 0 0;
+    transform: translateZ(var(--h)) rotateY(90deg);
+  }
+}
+
+.tile > i { box-shadow: inset 0 0 0 1px rgba(20, 33, 61, 0.45); }
+.tile > .t {
+  background:
+    linear-gradient(var(--ax-grid) 1px, transparent 1px) 0 0 / 14.5px 14.5px,
+    linear-gradient(90deg, var(--ax-grid) 1px, transparent 1px) 0 0 / 14.5px 14.5px,
+    var(--ax-sheet);
+}
+
+.ink {
+  --c-t: #2A3A60;
+  --c-s: var(--ax-ink);
+  --c-e: #0D1730;
+  > i { box-shadow: inset 0 0 0 1.5px #0D1730; }
+}
+
+.panel > .s {
+  background:
+    repeating-linear-gradient(45deg, var(--ax-hazard) 0 7px, var(--ax-ink) 7px 14px) bottom / 100% 14px no-repeat,
+    linear-gradient(180deg, transparent 32%, rgba(246, 245, 240, 0.22) 32%, rgba(246, 245, 240, 0.22) 33%, transparent 33%, transparent 66%, rgba(246, 245, 240, 0.22) 66%, rgba(246, 245, 240, 0.22) 67%, transparent 67%),
+    var(--ax-ink);
+}
+.panel > .e {
+  background:
+    repeating-linear-gradient(45deg, var(--ax-hazard) 0 7px, var(--ax-ink) 7px 14px) right / 14px 100% no-repeat,
+    #0D1730;
+}
+
+.hazard {
+  --c-t: var(--ax-ink);
+  > .t {
+    background:
+      linear-gradient(rgba(246, 245, 240, 0.12) 1.5px, transparent 1.5px) 0 0 / 30px 30px,
+      linear-gradient(90deg, rgba(246, 245, 240, 0.12) 1.5px, transparent 1.5px) 0 0 / 30px 30px,
+      var(--ax-ink);
+  }
+  > .s { background: repeating-linear-gradient(45deg, var(--ax-hazard) 0 12px, var(--ax-ink) 12px 24px); }
+  > .e { background: repeating-linear-gradient(-45deg, #D9B10F 0 12px, #0D1730 12px 24px); }
+}
+
+.hazard-flat, .yellow {
+  --c-t: var(--ax-hazard);
+  --c-s: #DDB20E;
+  --c-e: #B8930A;
+}
+
+.slab {
+  --c-s: #ECEDF1;
+  --c-e: #C9CFDA;
+
+  > .t {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px;
+  }
+  b {
+    align-self: flex-start;
+    padding: 1px 5px;
+    background: var(--ax-red);
+    color: var(--ax-sheet);
+    font: 600 10px var(--ax-mono);
+  }
+  u {
+    display: block;
+    height: 3px;
+    background: var(--ax-slate);
+    &:nth-of-type(2) { width: 78%; }
+    &:nth-of-type(3) { width: 54%; }
+  }
+
+  &.small > .t { padding: 6px; }
+  &.small b { font-size: 8px; }
+}
+
+.card > .t {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 6px;
+  font: 600 8px/1.25 var(--ax-mono);
+  color: var(--ax-ink);
+  b { font-size: 10px; }
+}
+
+.belt {
+  --c-s: #3A4766;
+  --c-e: #26324F;
+  > .t {
+    background: repeating-linear-gradient(90deg, #4A5878 0 18px, #33405F 18px 20px);
+    box-shadow: inset 0 0 0 1.5px var(--ax-ink), inset 0 6px 0 #26324F, inset 0 -6px 0 #26324F;
+  }
+}
+
+.laser {
+  --c-t: var(--ax-blue);
+  --c-s: var(--ax-blue);
+  --c-e: var(--ax-blue);
+  > i { box-shadow: 0 0 12px 3px rgba(59, 130, 246, 0.7); }
+}
+
+.machine > .s {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 12px;
+  color: var(--ax-paper);
+  font: 600 10px var(--ax-mono);
+  letter-spacing: 0.06em;
+}
+
+.gauge {
   display: block;
-  width: 100%;
-  height: auto;
+  height: 10px;
+  border: 1.5px solid var(--ax-paper);
+  span {
+    display: block;
+    height: 100%;
+    background: var(--ax-hazard);
+    transform-origin: 0 50%;
+  }
+}
+
+/* plan au sol, juste au-dessus des dalles */
+.plan {
+  position: absolute;
+  inset: 0;
+  width: 480px;
+  height: 480px;
+  overflow: visible;
+  transform: translateZ(11px);
+  pointer-events: none;
+
+  path {
+    fill: none;
+    stroke: var(--ax-blue);
+    stroke-width: 2;
+  }
+  text {
+    fill: var(--ax-blue);
+    font: 600 10px var(--ax-mono);
+    letter-spacing: 0.06em;
+  }
+}
+
+/* annotations à plat sur la pellicule */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+
+  &.is-on { visibility: visible; }
+}
+
+.callout {
+  position: absolute;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  background: var(--ax-sheet);
+  border: 1.5px solid var(--ax-ink);
+  border-left: 5px solid var(--ax-blue);
+  border-radius: 2px;
+  font-family: var(--ax-mono);
+  font-size: clamp(0.62rem, 1.2vw, 0.76rem);
+  line-height: 1.35;
+
+  span { display: block; color: var(--ax-slate); }
+  b { font-weight: 600; }
+}
+
+.hud-stamp {
+  position: absolute;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border: 3px solid var(--ax-red);
+  background: var(--ax-hazard);
+  color: var(--ax-ink);
+  font: 700 clamp(0.9rem, 2.4vw, 1.5rem) var(--ax-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 /* repères de cadrage */
@@ -160,8 +426,8 @@ h2 {
   &::before { left: 50%; top: 0; width: 1.5px; height: 100%; transform: translateX(-50%); }
   &::after { top: 50%; left: 0; height: 1.5px; width: 100%; transform: translateY(-50%); }
 
-  &-tl { top: 54px; left: 10px; }
-  &-tr { top: 54px; right: 10px; }
+  &-tl { top: 10px; left: 10px; }
+  &-tr { top: 10px; right: 10px; }
   &-bl { bottom: 10px; left: 10px; }
   &-br { bottom: 10px; right: 10px; }
 }
@@ -196,28 +462,21 @@ h2 {
 
 /* --- Étape 03 : la salle de démonstration ---------------------------- */
 
-.stage-live {
-  position: relative;
-  align-self: stretch;
-}
-
+/* posée devant la salle, à droite ; sous la salle sur petit écran */
 .chamber {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: center;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) 4.5rem;
-  align-items: center;
-  gap: clamp(0.75rem, 2vw, 1.5rem);
-  height: 100%;
-  min-height: 100%;
-  aspect-ratio: 16 / 9;
-  padding: clamp(1rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2rem);
-}
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: min(48%, 32rem);
+  padding: 1.25rem clamp(1rem, 2.5vw, 1.75rem) 1.25rem 0;
+  visibility: hidden;
 
-.walls {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  &.is-on { visibility: visible; }
 }
 
 .qa, .qcm {
@@ -375,8 +634,6 @@ h2 {
   text-underline-offset: 3px;
   cursor: pointer;
 }
-
-.figure { width: 100%; align-self: end; }
 
 /* --- Légende ----------------------------------------------------------- */
 
@@ -545,11 +802,15 @@ button:focus-visible, a:focus-visible {
   .slate, .plate { grid-template-columns: 1fr; }
   .slate-card { min-width: 0; }
 
+  .viewport { aspect-ratio: 4 / 3; }
+
   .chamber {
-    grid-template-columns: 1fr;
-    aspect-ratio: auto;
+    grid-area: 2 / 1;
+    width: 100%;
+    padding: 1rem;
+    border-top: 2px solid var(--ax-ink);
+    &:not(.is-on) { display: none; }
   }
-  .figure { display: none; }
 }
 
 @media (max-width: 520px) {
