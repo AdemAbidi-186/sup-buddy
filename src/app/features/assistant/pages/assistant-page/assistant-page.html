@@ -87,7 +87,7 @@
         <div class="suggestions">
           <span>Pour commencer :</span>
           @for (s of suggestions; track s) {
-            <button type="button" class="btn-paper btn-sm" (click)="send(s)">{{ s }}</button>
+            <button type="button" class="btn-paper btn-sm" data-sound="none" (click)="send(s)">{{ s }}</button>
           }
         </div>
       }
@@ -107,7 +107,7 @@
         maxlength="2000"
         (keydown)="onKeydown($event)"
       ></textarea>
-      <button type="submit" class="btn-ink send" [disabled]="draft().trim().length < 2 || chat.isGenerating()" aria-label="Envoyer">
+      <button type="submit" class="btn-ink send" data-sound="none" [disabled]="draft().trim().length < 2 || chat.isGenerating()" aria-label="Envoyer">
         <ng-icon name="heroPaperAirplane" />
       </button>
     </form>

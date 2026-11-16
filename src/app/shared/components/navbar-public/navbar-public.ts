@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, inject, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, inject, output, signal, untracked, viewChild } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
@@ -7,6 +7,7 @@ import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'r
 import { SearchResults } from '../../../core/models/api.models';
 import { AuthService } from '../../../core/services/auth';
 import { PublicApiService } from '../../../core/services/public-api';
+import { UiSoundService } from '../../../core/services/ui-sound';
 
 interface ResultLink {
   label: string;
@@ -28,6 +29,8 @@ export class NavbarPublic {
   private api = inject(PublicApiService);
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
+  sound = inject(UiSoundService);
+  private soundBars = viewChild<ElementRef<HTMLElement>>('soundBars');
 
   toggleMenu = output<void>();
   searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
@@ -38,6 +41,12 @@ export class NavbarPublic {
   groups = signal<Array<{ title: string; items: ResultLink[] }>>([]);
 
   constructor() {
+    // Chaque son joué fait sauter les barres de l'interrupteur, une fois
+    effect(() => {
+      if (!this.sound.beat()) return;
+      untracked(() => this.bump());
+    });
+
     toObservable(this.query)
       .pipe(
         debounceTime(250),
@@ -53,6 +62,18 @@ export class NavbarPublic {
         this.loading.set(false);
         this.groups.set(results ? toGroups(results) : []);
       });
+  }
+
+  private bump() {
+    const bars = this.soundBars()?.nativeElement;
+    if (!bars || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    Array.from(bars.children).forEach((bar, i) => {
+      const peak = [0.55, 1, 0.75, 0.4][i];
+      (bar as HTMLElement).animate(
+        [{ transform: 'scaleY(0.35)' }, { transform: `scaleY(${peak})`, offset: 0.25 }, { transform: 'scaleY(0.35)' }],
+        { duration: 320 + i * 60, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    });
   }
 
   onInput(value: string) {

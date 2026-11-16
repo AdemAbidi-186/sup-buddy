@@ -16,6 +16,7 @@ const ICONS = { success: 'heroCheckCircle', error: 'heroExclamationTriangle', in
         <div class="toast" [class]="t.kind" [attr.role]="t.kind === 'error' ? 'alert' : 'status'">
           <ng-icon [name]="icons[t.kind]" class="icon" />
           <p>{{ t.text }}</p>
+          <span class="timer" [style.animation-duration.ms]="t.kind === 'error' ? 6000 : 4000" aria-hidden="true"></span>
           <button type="button" (click)="toast.dismiss(t.id)" aria-label="Fermer la notification">
             <ng-icon name="heroXMark" />
           </button>
@@ -36,6 +37,8 @@ const ICONS = { success: 'heroCheckCircle', error: 'heroExclamationTriangle', in
     }
 
     .toast {
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: flex-start;
       gap: 0.65rem;
@@ -53,6 +56,22 @@ const ICONS = { success: 'heroCheckCircle', error: 'heroExclamationTriangle', in
       &.info { border-left-color: var(--pen); }
 
       .icon { display: flex; font-size: 1.2rem; flex-shrink: 0; margin-top: 0.05rem; }
+
+      /* jauge qui se vide jusqu'à la fermeture automatique */
+      .timer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: currentColor;
+        opacity: 0.18;
+        transform-origin: left;
+        animation: toast-timer linear forwards;
+      }
+      &.success .timer { background: var(--success); opacity: 0.5; }
+      &.error .timer { background: var(--danger); opacity: 0.5; }
+      &.info .timer { background: var(--pen); opacity: 0.5; }
       &.success .icon { color: var(--success); }
       &.error .icon { color: var(--danger); }
       &.info .icon { color: var(--pen); }
@@ -69,6 +88,14 @@ const ICONS = { success: 'heroCheckCircle', error: 'heroExclamationTriangle', in
         border-radius: var(--radius-sm);
         &:hover { color: var(--ink); }
       }
+    }
+
+    @keyframes toast-timer {
+      to { transform: scaleX(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toast .timer { display: none; }
     }
 
     @keyframes toast-in {

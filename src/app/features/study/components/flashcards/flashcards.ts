@@ -57,7 +57,7 @@ const GRADES = [
       @if (loading()) {
         <p class="muted">Chargement des cartes…</p>
       } @else if (currentCard(); as card) {
-        <button type="button" class="card-container" (click)="flip()" [attr.aria-label]="isFlipped() ? 'Voir la question' : 'Voir la réponse'">
+        <button type="button" class="card-container" data-sound="flick" (click)="flip()" [attr.aria-label]="isFlipped() ? 'Voir la question' : 'Voir la réponse'">
           <div class="card-inner" [class.flipped]="isFlipped()">
             <div class="card-face card-front">
               <span class="badge">{{ card.subject }}</span>
@@ -80,9 +80,9 @@ const GRADES = [
           </div>
         } @else {
           <div class="controls">
-            <button type="button" class="btn-paper" (click)="prev()">Précédente</button>
+            <button type="button" class="btn-paper" data-sound="flick" (click)="prev()">Précédente</button>
             <span class="count">{{ currentIndex() + 1 }} / {{ cards().length }}</span>
-            <button type="button" class="btn-paper" (click)="next()">Suivante</button>
+            <button type="button" class="btn-paper" data-sound="flick" (click)="next()">Suivante</button>
           </div>
         }
       } @else {

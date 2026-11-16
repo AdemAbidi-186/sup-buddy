@@ -33,7 +33,7 @@ import { AuthService } from '../../../core/services/auth';
   ],
   template: `
     <aside class="app-sidebar">
-      <button type="button" class="close-btn" (click)="close.emit()" aria-label="Fermer le menu">
+      <button type="button" class="close-btn" data-sound="close" (click)="close.emit()" aria-label="Fermer le menu">
         <ng-icon name="heroXMark" />
       </button>
 
@@ -45,39 +45,39 @@ import { AuthService } from '../../../core/services/auth';
       <nav class="nav-menu" aria-label="Navigation principale">
         <span class="menu-label">Réviser</span>
 
-        <a routerLink="/dashboard" routerLinkActive="active">
+        <a routerLink="/dashboard" routerLinkActive="active" data-sound="swipe">
           <ng-icon name="heroChartBarSquare" class="icon"></ng-icon>
           <span class="label">Tableau de bord</span>
         </a>
 
-        <a routerLink="/assistant" routerLinkActive="active">
+        <a routerLink="/assistant" routerLinkActive="active" data-sound="swipe">
           <ng-icon name="heroCpuChip" class="icon"></ng-icon>
           <span class="label">Poser une question</span>
         </a>
 
-        <a routerLink="/documents" routerLinkActive="active">
+        <a routerLink="/documents" routerLinkActive="active" data-sound="swipe">
           <ng-icon name="heroFolderOpen" class="icon"></ng-icon>
           <span class="label">Mes cours</span>
         </a>
 
-        <a routerLink="/study" routerLinkActive="active">
+        <a routerLink="/study" routerLinkActive="active" data-sound="swipe">
           <ng-icon name="heroAcademicCap" class="icon"></ng-icon>
           <span class="label">Quiz et flashcards</span>
         </a>
 
-        <a routerLink="/analytics" routerLinkActive="active">
+        <a routerLink="/analytics" routerLinkActive="active" data-sound="swipe">
           <ng-icon name="heroArrowTrendingUp" class="icon"></ng-icon>
           <span class="label">Progression</span>
         </a>
 
-        <a routerLink="/history" routerLinkActive="active">
+        <a routerLink="/history" routerLinkActive="active" data-sound="swipe">
           <ng-icon name="heroClock" class="icon"></ng-icon>
           <span class="label">Historique</span>
         </a>
 
         @if (authService.isAdmin()) {
           <span class="menu-label admin-section">Gérer</span>
-          <a routerLink="/admin" routerLinkActive="active">
+          <a routerLink="/admin" routerLinkActive="active" data-sound="swipe">
             <ng-icon name="heroShieldCheck" class="icon"></ng-icon>
             <span class="label">Administration</span>
           </a>

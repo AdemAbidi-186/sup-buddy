@@ -1,10 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, afterNextRender, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, tap } from 'rxjs';
 import { Sidebar } from './shared/components/sidebar/sidebar';
 import { NavbarPublic } from './shared/components/navbar-public/navbar-public';
 import { Toaster } from './shared/components/toaster/toaster';
+import { UiSoundService } from './core/services/ui-sound';
 
 /* Pages affichées sans la barre latérale ni la barre de recherche */
 const PUBLIC_ROUTES = ['/', '/login', '/register', '/contact'];
@@ -18,6 +19,7 @@ const PUBLIC_ROUTES = ['/', '/login', '/register', '/contact'];
 })
 export class App {
   private router = inject(Router);
+  private sound = inject(UiSoundService);
 
   /* Menu latéral replié en tiroir sur mobile */
   menuOpen = signal(false);
@@ -30,4 +32,10 @@ export class App {
     ),
     { initialValue: true },
   );
+
+  constructor() {
+    /* Sons de l'interface : seulement dans l'espace connecté */
+    effect(() => this.sound.active.set(!this.isPublicPage()));
+    afterNextRender(() => this.sound.listen());
+  }
 }

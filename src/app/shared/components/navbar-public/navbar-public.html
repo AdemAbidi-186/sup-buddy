@@ -1,5 +1,5 @@
 <header class="top-navbar">
-  <button type="button" class="menu-btn" (click)="toggleMenu.emit()" aria-label="Ouvrir le menu">
+  <button type="button" class="menu-btn" data-sound="open" (click)="toggleMenu.emit()" aria-label="Ouvrir le menu">
     <ng-icon name="heroBars3" />
   </button>
 
@@ -29,7 +29,7 @@
             <section>
               <h3>{{ group.title }}</h3>
               @for (item of group.items; track $index) {
-                <button type="button" role="option" class="result" (click)="go(item)">
+                <button type="button" role="option" class="result" data-sound="flick" (click)="go(item)">
                   <span class="label">{{ item.label }}</span>
                   <span class="meta">{{ item.meta }}</span>
                 </button>
@@ -42,6 +42,20 @@
   </div>
 
   <div class="right-section">
+    <!-- Interrupteur des sons : les barres sautent à chaque son joué, retombent à plat quand c'est coupé -->
+    <button
+      type="button"
+      class="sound-toggle"
+      data-sound="none"
+      (click)="sound.toggle()"
+      aria-label="Sons de l'interface"
+      [class.is-on]="sound.enabled()"
+      [attr.aria-pressed]="sound.enabled()"
+      [title]="sound.enabled() ? 'Couper les sons de l\'interface' : 'Activer les sons de l\'interface'">
+      <span class="bars" #soundBars aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="sound-label">Sons</span>
+    </button>
+
     <div class="streak-pill" title="Jours de révision d'affilée">
       <ng-icon name="heroFire" class="fire-icon" />
       <span class="count">{{ authService.currentUser()?.streakDays ?? 0 }} j<span class="long">ours d'affilée</span></span>

@@ -3,6 +3,7 @@ import { apiErrorMessage } from '../../../../core/api';
 import { AnswerResult, QuizQuestion } from '../../../../core/models/api.models';
 import { StudyService } from '../../../../core/services/study';
 import { ToastService } from '../../../../core/services/toast';
+import { UiSoundService } from '../../../../core/services/ui-sound';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 
 const QUIZ_LENGTH = 5;
@@ -56,9 +57,9 @@ const QUIZ_LENGTH = 5;
 
         <div class="actions">
           @if (!submitted()) {
-            <button class="btn-ink" [disabled]="selectedAnswer() === null || checking()" (click)="submit()">Valider ma réponse</button>
+            <button class="btn-ink" data-sound="none" [disabled]="selectedAnswer() === null || checking()" (click)="submit()">Valider ma réponse</button>
           } @else {
-            <button class="btn-ink" (click)="next()">{{ currentIndex() + 1 < questions().length ? 'Question suivante' : 'Voir mon score' }}</button>
+            <button class="btn-ink" [attr.data-sound]="currentIndex() + 1 < questions().length ? null : 'none'" (click)="next()">{{ currentIndex() + 1 < questions().length ? 'Question suivante' : 'Voir mon score' }}</button>
           }
         </div>
       } @else {
@@ -178,6 +179,14 @@ const QUIZ_LENGTH = 5;
       }
     }
 
+    @keyframes mark-in {
+      from { background-size: 0% 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .completed-state .marker { animation: none; }
+    }
+
     @keyframes shake {
       20%, 60% { transform: translateX(-5px); }
       40%, 80% { transform: translateX(5px); }
@@ -203,6 +212,8 @@ const QUIZ_LENGTH = 5;
       text-align: center;
       padding: 1.5rem 0 0.5rem;
       .score { margin: 0; font-family: var(--font-display); font-size: 3.5rem; }
+      /* le score est surligné d'un trait, en même temps que le petit air de fin */
+      .marker { animation: mark-in 0.6s 0.1s var(--ease-ink) backwards; }
       h2 { margin: 0.5rem 0; color: var(--ink); }
       p { color: var(--ink-soft); }
     }
@@ -211,6 +222,7 @@ const QUIZ_LENGTH = 5;
 export class QuizQcm {
   private study = inject(StudyService);
   private toast = inject(ToastService);
+  private sound = inject(UiSoundService);
 
   subject = input('');
   letters = 'ABCDEF';
@@ -266,6 +278,7 @@ export class QuizQcm {
         this.submitted.set(true);
         this.checking.set(false);
         if (r.correct) this.score.update(s => s + 1);
+        this.sound.play(r.correct ? 'correct' : 'wrong');
       },
       error: err => {
         this.checking.set(false);
@@ -280,6 +293,7 @@ export class QuizQcm {
     this.submitted.set(false);
     this.currentIndex.update(i => i + 1);
     if (this.currentIndex() === this.questions().length) {
+      this.sound.play('complete');
       this.study.finishQuiz(this.subject(), this.score(), this.questions().length).subscribe();
     }
   }

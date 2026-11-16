@@ -124,6 +124,66 @@
   gap: 0.6rem;
   flex-shrink: 0;
 
+  /* Interrupteur des sons : quatre barres de niveau, posées à plat et barrées quand c'est coupé */
+  .sound-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem 0.35rem 0.6rem;
+    border: 1px solid var(--grid);
+    border-radius: var(--radius-full);
+    background: var(--sheet);
+    color: var(--ink-soft);
+    font: 600 0.82rem var(--font-body);
+    cursor: pointer;
+    transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+
+    &:hover { border-color: var(--ink-faint); color: var(--ink); }
+
+    .bars {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+
+      i {
+        display: block;
+        width: 3px;
+        height: 100%;
+        border-radius: 1px;
+        background: currentColor;
+        transform: scaleY(0.35);
+        transform-origin: bottom;
+      }
+
+      /* trait de coupure */
+      &::after {
+        content: '';
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        top: 50%;
+        height: 2px;
+        background: var(--margin);
+        transform: rotate(-35deg) scaleX(1);
+        transition: transform 0.2s var(--ease-out);
+      }
+    }
+
+    &.is-on {
+      color: var(--ink);
+      background: var(--highlight-soft);
+      border-color: transparent;
+
+      .bars i:nth-child(1) { transform: scaleY(0.45); }
+      .bars i:nth-child(2) { transform: scaleY(0.8); }
+      .bars i:nth-child(3) { transform: scaleY(0.6); }
+      .bars i:nth-child(4) { transform: scaleY(0.35); }
+      .bars::after { transform: rotate(-35deg) scaleX(0); }
+    }
+  }
+
   .streak-pill {
     display: flex;
     align-items: center;
@@ -156,4 +216,5 @@
 
 @media (max-width: 560px) {
   .right-section .streak-pill { padding: 0.35rem 0.6rem; .long { display: none; } }
+  .right-section .sound-toggle { padding: 0.45rem 0.55rem; .sound-label { display: none; } }
 }

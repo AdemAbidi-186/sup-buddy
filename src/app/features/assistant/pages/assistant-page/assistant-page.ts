@@ -16,6 +16,7 @@ import { apiErrorMessage } from '../../../../core/api';
 import { ChatService } from '../../../../core/services/chat';
 import { DocumentService } from '../../../../core/services/document';
 import { ToastService } from '../../../../core/services/toast';
+import { UiSoundService } from '../../../../core/services/ui-sound';
 import { SourceDrawer } from '../../components/source-drawer/source-drawer';
 
 const SUGGESTIONS = [
@@ -39,6 +40,7 @@ export class AssistantPage implements OnInit {
   chat = inject(ChatService);
   docs = inject(DocumentService);
   private toast = inject(ToastService);
+  private sound = inject(UiSoundService);
 
   /* ?c=<id> ouvre une conversation (lien depuis la recherche ou l'historique) */
   c = input<string>();
@@ -74,7 +76,11 @@ export class AssistantPage implements OnInit {
     /* Vidé directement : la liaison [value] ne voit pas de changement si le brouillon n'a pas encore été rendu */
     const box = this.questionBox()?.nativeElement;
     if (box) box.value = '';
-    this.chat.send(content).subscribe({ error: err => this.toast.error(apiErrorMessage(err, "L'assistant n'a pas pu répondre.")) });
+    this.sound.play('send');
+    this.chat.send(content).subscribe({
+      complete: () => this.sound.play('receive'),
+      error: err => this.toast.error(apiErrorMessage(err, "L'assistant n'a pas pu répondre.")),
+    });
   }
 
   onKeydown(e: KeyboardEvent) {
