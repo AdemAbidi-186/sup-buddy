@@ -350,6 +350,61 @@ h2 {
   }
 }
 
+/* bac de sortie : rebord épais, fond papier */
+.tray {
+  --c-s: #3A4766;
+  --c-e: #26324F;
+  > .t {
+    background: var(--ax-sheet);
+    box-shadow: inset 0 0 0 1.5px var(--ax-ink), inset 0 0 0 7px #3A4766, inset 0 0 0 8.5px var(--ax-ink);
+  }
+}
+
+/* nappe du portique de lecture : la face est forme le plan vertical */
+.box.scan-sheet > i {
+  background: linear-gradient(0deg, rgba(59, 130, 246, 0.04), rgba(59, 130, 246, 0.2));
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.45);
+}
+
+/* faisceau lumineux du socle vers la carte citée */
+/* l'opacité se pose sur les faces : sur la boîte elle aplatirait le volume */
+.box.beam {
+  > i {
+    opacity: 0;
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.18), rgba(250, 204, 21, 0.6), rgba(250, 204, 21, 0.18));
+    box-shadow: none;
+  }
+  > .t { background: transparent; }
+}
+
+.shadow {
+  position: absolute;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgba(20, 33, 61, 0.55), rgba(20, 33, 61, 0.22) 72%, transparent);
+  transform: translateZ(11px);
+}
+
+.sheet > i { opacity: 0; }
+
+.dust {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--ax-sheet);
+  border: 1.5px solid var(--ax-ink);
+  opacity: 0;
+}
+
+/* point d'accroche d'une ligne de rappel dans la salle */
+.anchor {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  transform: translateZ(var(--az, 0px));
+}
+
 /* plan au sol, juste au-dessus des dalles */
 .plan {
   position: absolute;
@@ -365,6 +420,7 @@ h2 {
     stroke: var(--ax-blue);
     stroke-width: 2;
   }
+  .route { stroke-width: 2.5; }
   text {
     fill: var(--ax-blue);
     font: 600 10px var(--ax-mono);
@@ -430,6 +486,32 @@ h2 {
   &-tr { top: 10px; right: 10px; }
   &-bl { bottom: 10px; left: 10px; }
   &-br { bottom: 10px; right: 10px; }
+}
+
+.leaders {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.leader {
+  opacity: 0;
+
+  path {
+    fill: none;
+    stroke: var(--ax-blue);
+    stroke-width: 1.5;
+    stroke-dasharray: 1;
+  }
+  circle {
+    fill: var(--ax-sheet);
+    stroke: var(--ax-blue);
+    stroke-width: 2;
+  }
 }
 
 .shutter {
