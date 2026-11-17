@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Livrables du projet (archives à rendre), hors dépôt
+/Groupe5_Projet_*.zip
+
+# Réglages locaux de Claude Code (permissions, serveurs de prévisualisation)
+.claude/settings.local.json

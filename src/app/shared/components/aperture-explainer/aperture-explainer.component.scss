@@ -129,6 +129,9 @@ h2 {
 
 .viewport {
   position: relative;
+  /* l'appui long ouvre la loupe : pas de menu contextuel ni de sélection */
+  -webkit-touch-callout: none;
+  user-select: none;
   grid-area: 1 / 1;
   align-self: start;
   aspect-ratio: 16 / 10;
@@ -1101,6 +1104,7 @@ button:focus-visible, a:focus-visible {
 
 .peek {
   position: relative;
+  -webkit-touch-callout: none;
   --qr: 0;
 }
 

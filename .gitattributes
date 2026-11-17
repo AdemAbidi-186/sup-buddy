@@ -1,0 +1,14 @@
+# Fins de ligne : LF dans le dépôt et dans la copie de travail, sur tous les postes.
+# Évite les avertissements « LF will be replaced by CRLF » sous Windows.
+* text=auto eol=lf
+
+# Fichiers binaires, jamais convertis
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.woff binary
+*.woff2 binary

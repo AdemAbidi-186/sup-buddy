@@ -164,18 +164,25 @@ export class ApertureExplainerComponent {
       });
 
       this.root = gsap.context(() => {
-        if (this.reducedMotion || !matchMedia('(pointer: fine)').matches) return;
+        if (this.reducedMotion) return;
         const q = gsap.utils.selector(vp);
         const lens = this.lens().nativeElement;
         const ring = this.lensRing().nativeElement;
+        const fine = matchMedia('(pointer: fine)').matches;
+        const still = () => undefined;
         gsap.set([lens, ring], { '--lr': 0 });
         this.look = {
-          pitch: gsap.quickTo(q('[data-anim="pitch"]'), 'rotationX', { duration: 0.9, ease: 'power3' }),
-          yaw: gsap.quickTo(q('[data-anim="yaw"]'), 'rotationZ', { duration: 0.9, ease: 'power3' }),
+          // la salle ne suit que la souris ; au doigt, seule la loupe répond
+          pitch: fine ? gsap.quickTo(q('[data-anim="pitch"]'), 'rotationX', { duration: 0.9, ease: 'power3' }) : still,
+          yaw: fine ? gsap.quickTo(q('[data-anim="yaw"]'), 'rotationZ', { duration: 0.9, ease: 'power3' }) : still,
           lx: gsap.quickSetter([lens, ring], '--lx', 'px') as (v: number) => void,
           ly: gsap.quickSetter([lens, ring], '--ly', 'px') as (v: number) => void,
           radius: gsap.quickTo([lens, ring], '--lr', { duration: 0.35, ease: 'back.out(1.6)' }),
         };
+
+        // Sur écran tactile, un appui long ouvre la loupe sous le doigt (salle et QCM)
+        this.holdToPeek(vp, (x, y) => this.lensAt(x, y), () => this.lensClose());
+        this.holdToPeek(this.peekWrap().nativeElement, (x, y) => this.peekAt(x, y), () => this.peekClose());
       }, this.host.nativeElement);
       this.ready.set(true);
     });
@@ -270,27 +277,83 @@ export class ApertureExplainerComponent {
   }
 
   // La souris fait légèrement tourner la salle et promène la loupe à rayons X
-  onPointer(event: PointerEvent | null): void {
-    if (!this.look) return;
-    if (!event) {
+  // (le doigt passe par l'appui long, voir holdToPeek)
+  onPointer(event: PointerEvent): void {
+    if (!this.look || event.pointerType === 'touch') return;
+    if (event.type === 'pointerleave') {
       this.look.pitch(0);
       this.look.yaw(0);
-      this.look.radius(0);
-      this.hovering.set(false);
+      this.lensClose();
       return;
     }
     const box = this.viewport().nativeElement.getBoundingClientRect();
-    const x = event.clientX - box.left;
-    const y = event.clientY - box.top;
-    this.look.yaw((x / box.width - 0.5) * 16);
-    this.look.pitch(-(y / box.height - 0.5) * 8);
-    this.look.lx(x);
-    this.look.ly(y);
+    this.look.yaw(((event.clientX - box.left) / box.width - 0.5) * 16);
+    this.look.pitch(-((event.clientY - box.top) / box.height - 0.5) * 8);
+    this.lensAt(event.clientX, event.clientY);
+  }
+
+  private lensAt(clientX: number, clientY: number): void {
+    if (!this.look) return;
+    const box = this.viewport().nativeElement.getBoundingClientRect();
+    this.look.lx(clientX - box.left);
+    this.look.ly(clientY - box.top);
     if (!this.hovering()) {
       this.hovering.set(true);
       this.look.radius(LENS_R);
       if (!this.xray()) this.audio.whoosh(0.25, 1800, 4200, 0.06);
     }
+  }
+
+  private lensClose(): void {
+    this.look?.radius(0);
+    this.hovering.set(false);
+  }
+
+  /*
+   * Appui long au doigt : après 350 ms sans bouger, la loupe s'ouvre sous le doigt,
+   * le suit sans faire défiler la page, et se referme au lâcher. Le clic qui suit
+   * le lâcher est avalé (sinon l'appui long sur le QCM cocherait une réponse).
+   */
+  private holdToPeek(el: HTMLElement, at: (x: number, y: number) => void, close: () => void): void {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let active = false;
+    let swallow = false;
+    let start = { x: 0, y: 0 };
+    const end = () => {
+      clearTimeout(timer);
+      if (!active) return;
+      active = false;
+      swallow = true;
+      setTimeout(() => (swallow = false), 400);
+      close();
+    };
+    const on = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void, opts?: AddEventListenerOptions) => {
+      el.addEventListener(type, fn, opts);
+      this.destroyRef.onDestroy(() => el.removeEventListener(type, fn, opts));
+    };
+
+    on('pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      start = { x: e.clientX, y: e.clientY };
+      timer = setTimeout(() => {
+        active = true;
+        at(start.x, start.y);
+      }, 350);
+    });
+    on('pointermove', e => {
+      if (e.pointerType !== 'touch') return;
+      if (active) at(e.clientX, e.clientY);
+      else if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) clearTimeout(timer);
+    });
+    on('pointerup', end);
+    on('pointercancel', end);
+    on('touchmove', e => active && e.preventDefault(), { passive: false });
+    on('contextmenu', e => active && e.preventDefault());
+    on('click', e => {
+      if (!swallow) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, { capture: true });
   }
 
   pick(i: number): void {
@@ -317,15 +380,21 @@ export class ApertureExplainerComponent {
   }
 
   // La loupe passe de la salle au QCM : sous elle, les scores de similarité désignent la bonne réponse
-  peek(event: PointerEvent | null): void {
+  peek(event: PointerEvent): void {
+    if (event.pointerType === 'touch') return;
+    if (event.type === 'pointerleave') this.peekClose();
+    else this.peekAt(event.clientX, event.clientY);
+  }
+
+  private peekClose(): void {
+    gsap.to(this.peekWrap().nativeElement, { '--qr': 0, duration: 0.25, ease: 'power2.in', overwrite: 'auto' });
+  }
+
+  private peekAt(clientX: number, clientY: number): void {
     if (!this.look || this.picked() !== null) return;
     const wrap = this.peekWrap().nativeElement;
-    if (!event) {
-      gsap.to(wrap, { '--qr': 0, duration: 0.25, ease: 'power2.in', overwrite: 'auto' });
-      return;
-    }
     const box = wrap.getBoundingClientRect();
-    gsap.set(wrap, { '--qx': `${event.clientX - box.left}px`, '--qy': `${event.clientY - box.top}px` });
+    gsap.set(wrap, { '--qx': `${clientX - box.left}px`, '--qy': `${clientY - box.top}px` });
     if (!this.peeked()) {
       this.peeked.set(true);
       this.audio.whoosh(0.25, 1800, 4200, 0.06);

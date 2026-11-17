@@ -19,7 +19,7 @@
 
   <!-- Cadre de projection : une salle d'essai en volume, vue en isométrie -->
   <div class="frame" #frame [class.is-live]="shown() === 2" [class.is-xray]="xray()">
-    <div class="viewport" #viewport aria-hidden="true" (pointermove)="onPointer($event)" (pointerleave)="onPointer(null)">
+    <div class="viewport" #viewport aria-hidden="true" (pointermove)="onPointer($event)" (pointerleave)="onPointer($event)">
       <div class="rig"><ng-container [ngTemplateOutlet]="scene" /></div>
 
       <!-- Loupe à rayons X : la même salle au trait, découpée en cercle autour du curseur -->
@@ -93,7 +93,7 @@
           Un moteur de Carnot fonctionne entre T<sub>C</sub> = 600 K et T<sub>F</sub> = 300 K. Son rendement vaut :
         </p>
         <!-- Easter egg : la loupe à rayons X lit aussi le QCM et trahit la bonne réponse -->
-        <div class="peek" #peekWrap (pointermove)="peek($event)" (pointerleave)="peek(null)">
+        <div class="peek" #peekWrap (pointermove)="peek($event)" (pointerleave)="peek($event)">
         <ol class="options">
           @for (opt of options; track opt.key; let i = $index) {
             <li>
@@ -210,10 +210,10 @@
     <!-- Interrupteurs du pupitre : leur voyant s'allume quand ils sont enclenchés -->
     <div class="switches">
       <button type="button" class="switch" (click)="toggleXray()" [attr.aria-pressed]="xray()">
-        <span class="led" aria-hidden="true"></span>[ SCHEMATIC X-RAY ]
+        <span class="led" aria-hidden="true"></span>[ Rayons X ]
       </button>
       <button type="button" class="switch" (click)="toggleSfx()" [attr.aria-pressed]="audio.enabled()">
-        <span class="led" aria-hidden="true"></span>[ SFX: {{ audio.enabled() ? 'ON' : 'OFF' }} ]
+        <span class="led" aria-hidden="true"></span>[ Son : {{ audio.enabled() ? 'activé' : 'coupé' }} ]
       </button>
     </div>
   </div>
