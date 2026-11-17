@@ -28,6 +28,8 @@ export class SoundEngine {
   private readonly document = inject(DOCUMENT);
 
   readonly enabled = signal(readEnabled());
+  /* Vrai si le visiteur a déjà fait un choix (actif ou coupé) : le film d'accueil attend ce choix */
+  readonly chosen = signal(readChosen());
   /* 0 à 1 */
   readonly volume = signal(readVolume());
   /* Vrai dès que le contexte tourne : les sons continus peuvent alors démarrer */
@@ -50,6 +52,7 @@ export class SoundEngine {
 
   setEnabled(on: boolean) {
     this.enabled.set(on);
+    this.chosen.set(true);
     save(ENABLED_KEY, on ? 'on' : 'off');
     if (on) void this.unlock();
   }
@@ -141,6 +144,14 @@ function readEnabled(): boolean {
     return v !== 'off';
   } catch {
     return true;
+  }
+}
+
+function readChosen(): boolean {
+  try {
+    return localStorage.getItem(ENABLED_KEY) !== null || localStorage.getItem(LEGACY_KEY) !== null;
+  } catch {
+    return false;
   }
 }
 
