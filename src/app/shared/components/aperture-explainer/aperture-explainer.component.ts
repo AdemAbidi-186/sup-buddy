@@ -268,6 +268,8 @@ export class ApertureExplainerComponent {
   private firstRun = true;
   private look?: Record<'pitch' | 'yaw' | 'lx' | 'ly' | 'radius', (v: number) => void>;
   private links: Link[] = [];
+  private mainTweens: gsap.core.Animation[] = [];
+  private lensTweens: gsap.core.Animation[] = [];
   private inView = false;
 
   constructor() {
@@ -291,23 +293,12 @@ export class ApertureExplainerComponent {
       // hors de l'écran, le film se tait
       const io = new IntersectionObserver(([e]) => {
         this.inView = e.isIntersecting;
-        this.syncHum();
+        this.applyRunning();
       });
       io.observe(this.frame().nativeElement);
       gsap.ticker.add(this.drawLeaders);
 
-      // Son actif par défaut : il démarre au premier geste sur la page, comme l'exige le navigateur
-      const unlock = () => {
-        document.removeEventListener('pointerdown', unlock);
-        document.removeEventListener('keydown', unlock);
-        void this.audio.unlock().then(() => this.syncHum());
-      };
-      document.addEventListener('pointerdown', unlock);
-      document.addEventListener('keydown', unlock);
-
       this.destroyRef.onDestroy(() => {
-        document.removeEventListener('pointerdown', unlock);
-        document.removeEventListener('keydown', unlock);
         io.disconnect();
         gsap.ticker.remove(this.drawLeaders);
         this.audio.hum(false);
@@ -339,12 +330,24 @@ export class ApertureExplainerComponent {
 
     // Lecture / pause : fige le décor et le chronomètre ensemble
     effect(() => {
-      const on = this.playing();
+      this.playing();
       if (!this.ready()) return;
-      untracked(() => {
-        if (on) this.resumeAll();
-        else this.pauseAll();
-      });
+      untracked(() => this.applyRunning());
+    });
+
+    // Le moteur sonore démarre au premier geste sur la page (voir SoundEngine) : le ronronnement suit
+    effect(() => {
+      this.audio.running();
+      this.audio.enabled();
+      if (!this.ready()) return;
+      untracked(() => this.syncHum());
+    });
+
+    // La copie sous la loupe ne tourne que lorsque la loupe est ouverte
+    effect(() => {
+      this.lensOn();
+      if (!this.ready()) return;
+      untracked(() => this.applyRunning());
     });
 
     this.destroyRef.onDestroy(() => {
@@ -598,15 +601,20 @@ export class ApertureExplainerComponent {
       Array.from(frame.querySelectorAll<HTMLElement>(sel)).filter(el => !el.closest('.rig'));
     const builders = [this.buildOverload, this.buildEngine, this.buildDirective];
 
-    this.scene = gsap.context(() => {
+    this.scene = gsap.context(self => {
+      const recorded = (self as unknown as { data: unknown[] }).data;
       rigs.forEach((rig, k) => {
         const primary = k === 0;
+        const from = recorded.length;
         const q: Query = sel => [...Array.from(rig.querySelectorAll<HTMLElement>(sel)), ...(primary ? outside(sel) : [])];
         this.setCamera(q);
         builders[s].call(this, q, primary);
+        // Les deux exemplaires sont construits dans le même ordre : leurs animations se répondent une à une
+        const made = topLevel(recorded.slice(from));
+        if (primary) this.mainTweens = made;
+        else this.lensTweens = made;
       });
     }, frame);
-    this.syncHum();
 
     if (s === 2) {
       this.resetQcm();
@@ -629,7 +637,7 @@ export class ApertureExplainerComponent {
       onComplete: () => this.advance(),
     });
 
-    if (!this.playing()) this.pauseAll();
+    this.applyRunning();
   }
 
   private advance(): void {
@@ -644,20 +652,30 @@ export class ApertureExplainerComponent {
   // Animations de premier niveau du décor : mettre en pause un enfant ne fige pas
   // sa timeline, qui lancerait les suivants en avance à la reprise
   private sceneTweens(): gsap.core.Animation[] {
-    const data = (this.scene as unknown as { data: unknown[] } | undefined)?.data ?? [];
-    return data.filter((a): a is gsap.core.Animation =>
-      a instanceof gsap.core.Animation && a.parent === gsap.globalTimeline);
+    return topLevel((this.scene as unknown as { data: unknown[] } | undefined)?.data ?? []);
   }
 
-  private pauseAll(): void {
-    this.timer?.pause();
-    this.sceneTweens().forEach(t => t.pause());
-    this.syncHum();
-  }
+  /*
+   * Le film ne tourne que s'il est en lecture ET à l'écran : hors de vue, décor,
+   * chronomètre et bruitages s'arrêtent et reprennent là où ils en étaient.
+   * La copie de la salle sous la loupe reste figée tant que la loupe est fermée ;
+   * à l'ouverture, elle est recalée sur la salle en clair avant de repartir.
+   */
+  private applyRunning(): void {
+    if (this.reducedMotion) return;
+    const run = this.playing() && this.inView;
+    const lensRun = run && this.lensOn();
+    if (this.lensOn()) {
+      this.lensTweens.forEach((t, i) => {
+        const main = this.mainTweens.at(i);
+        if (main) t.totalTime(main.totalTime());
+      });
+    }
 
-  private resumeAll(): void {
-    this.timer?.resume();
-    this.sceneTweens().forEach(t => t.resume());
+    if (run) this.timer?.resume();
+    else this.timer?.pause();
+    this.mainTweens.forEach(t => (run ? t.resume() : t.pause()));
+    this.lensTweens.forEach(t => (lensRun ? t.resume() : t.pause()));
     this.syncHum();
   }
 
@@ -975,4 +993,10 @@ export class ApertureExplainerComponent {
     return tl;
   }
 
+}
+
+// Animations racines (pas les enfants d'une timeline), sans les gsap.set instantanés
+function topLevel(data: unknown[]): gsap.core.Animation[] {
+  return data.filter((a): a is gsap.core.Animation =>
+    a instanceof gsap.core.Animation && a.parent === gsap.globalTimeline && a.totalDuration() > 0);
 }

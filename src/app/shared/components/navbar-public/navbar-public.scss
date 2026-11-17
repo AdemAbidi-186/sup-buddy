@@ -184,6 +184,46 @@
     }
   }
 
+  /* Volume : un trait d'encre rempli au surligneur, curseur carré comme une touche */
+  .sound-volume {
+    --fill: 80%;
+    width: 72px;
+    height: 18px;
+    margin: 0 0.15rem 0 -0.25rem;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+
+    &::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--highlight) var(--fill), var(--grid) var(--fill));
+    }
+    &::-moz-range-track {
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--highlight) var(--fill), var(--grid) var(--fill));
+    }
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -4px;
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      background: var(--sheet);
+    }
+    &::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      background: var(--sheet);
+    }
+    &:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+  }
+
   .streak-pill {
     display: flex;
     align-items: center;
@@ -211,7 +251,7 @@
 
 @media (max-width: 960px) {
   .menu-btn { display: flex; }
-  .search-bar .shortcut, .right-section .role-chip { display: none; }
+  .search-bar .shortcut, .right-section .role-chip, .right-section .sound-volume { display: none; }
 }
 
 @media (max-width: 560px) {

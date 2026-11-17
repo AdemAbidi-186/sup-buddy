@@ -55,6 +55,21 @@
       <span class="bars" #soundBars aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="sound-label">Sons</span>
     </button>
+    <!-- Volume commun au film d'accueil et à l'espace étudiant -->
+    @if (sound.enabled()) {
+      <input
+        type="range"
+        class="sound-volume"
+        min="0"
+        max="100"
+        step="5"
+        aria-label="Volume des sons"
+        [value]="sound.volume() * 100"
+        [style.--fill]="sound.volume() * 100 + '%'"
+        (input)="sound.setVolume(+$any($event.target).value / 100)"
+        (change)="sound.play('tap')"
+      />
+    }
 
     <div class="streak-pill" title="Jours de révision d'affilée">
       <ng-icon name="heroFire" class="fire-icon" />
