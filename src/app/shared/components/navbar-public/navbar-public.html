@@ -55,6 +55,17 @@
       <span class="bars" #soundBars aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="sound-label">Sons</span>
     </button>
+    <!-- Basculement du mode jour/nuit -->
+    <button
+      type="button"
+      class="theme-toggle"
+      (click)="toggleTheme()"
+      aria-label="Basculer le mode jour/nuit"
+      [attr.aria-pressed]="theme.isDark()"
+      [title]="theme.isDark() ? 'Mode jour' : 'Mode sombre'">
+      <ng-icon name="heroSun" class="theme-icon theme-icon-sun"></ng-icon>
+      <ng-icon name="heroMoon" class="theme-icon theme-icon-moon"></ng-icon>
+    </button>
     <!-- Volume commun au film d'accueil et à l'espace étudiant -->
     @if (sound.enabled()) {
       <input

@@ -1,6 +1,7 @@
 import { Component, inject, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
+import { ThemeService } from '../../../core/services/theme';
 import {
   heroChartBarSquare,
   heroCpuChip,
@@ -10,7 +11,9 @@ import {
   heroShieldCheck,
   heroArrowRightOnRectangle,
   heroClock,
-  heroXMark
+  heroXMark,
+  heroSun,
+  heroMoon
 } from '@ng-icons/heroicons/outline';
 import { AuthService } from '../../../core/services/auth';
 
@@ -28,7 +31,9 @@ import { AuthService } from '../../../core/services/auth';
       heroShieldCheck,
       heroArrowRightOnRectangle,
       heroClock,
-      heroXMark
+      heroXMark,
+      heroSun,
+      heroMoon
     })
   ],
   template: `
@@ -94,9 +99,20 @@ import { AuthService } from '../../../core/services/auth';
             <span class="email">{{ authService.currentUser()?.email }}</span>
           </div>
         </div>
-        <button class="logout-btn" (click)="authService.logout()" title="Se déconnecter" aria-label="Se déconnecter">
-          <ng-icon name="heroArrowRightOnRectangle"></ng-icon>
-        </button>
+        <div class="footer-actions">
+          <button
+            class="theme-toggle"
+            (click)="toggleTheme()"
+            aria-label="Basculer le mode jour/nuit"
+            [attr.aria-pressed]="theme.isDark()"
+            [title]="theme.isDark() ? 'Mode jour' : 'Mode sombre'">
+            <ng-icon name="heroSun" class="theme-icon theme-icon-sun"></ng-icon>
+            <ng-icon name="heroMoon" class="theme-icon theme-icon-moon"></ng-icon>
+          </button>
+          <button class="logout-btn" (click)="authService.logout()" title="Se déconnecter" aria-label="Se déconnecter">
+            <ng-icon name="heroArrowRightOnRectangle"></ng-icon>
+          </button>
+        </div>
       </div>
     </aside>
   `,
@@ -224,19 +240,32 @@ import { AuthService } from '../../../core/services/auth';
           }
         }
 
-        .logout-btn {
-          background: transparent;
+        .footer-actions {
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
+        }
+
+        .theme-toggle, .logout-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0.45rem;
           border: 1px solid rgba(232, 236, 248, 0.2);
           border-radius: var(--radius-sm);
-          padding: 0.45rem;
-          cursor: pointer;
+          background: transparent;
           color: #c3cbe6;
-          display: flex;
           font-size: 1.1rem;
-          transition: color var(--transition-fast), border-color var(--transition-fast);
-
-          &:hover { color: #ff9a94; border-color: #ff9a94; }
+          cursor: pointer;
+          transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
         }
+
+        .theme-toggle {
+          .theme-icon { display: flex; font-size: 1.05rem; }
+          &:hover { color: var(--highlight); border-color: var(--highlight); background: rgba(255, 228, 92, 0.08); }
+        }
+
+        .logout-btn:hover { color: #ff9a94; border-color: #ff9a94; }
       }
     }
 
@@ -264,5 +293,10 @@ import { AuthService } from '../../../core/services/auth';
 })
 export class Sidebar {
   authService = inject(AuthService);
+  theme = inject(ThemeService);
   close = output<void>();
+
+  toggleTheme() {
+    this.theme.toggle();
+  }
 }

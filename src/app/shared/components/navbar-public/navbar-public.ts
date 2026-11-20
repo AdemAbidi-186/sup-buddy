@@ -2,12 +2,13 @@ import { Component, ElementRef, HostListener, effect, inject, output, signal, un
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { heroBars3, heroFire, heroMagnifyingGlass } from '@ng-icons/heroicons/outline';
+import { heroBars3, heroFire, heroMagnifyingGlass, heroSun, heroMoon } from '@ng-icons/heroicons/outline';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { SearchResults } from '../../../core/models/api.models';
 import { AuthService } from '../../../core/services/auth';
 import { PublicApiService } from '../../../core/services/public-api';
 import { UiSoundService } from '../../../core/services/ui-sound';
+import { ThemeService } from '../../../core/services/theme';
 
 interface ResultLink {
   label: string;
@@ -20,7 +21,7 @@ interface ResultLink {
   selector: 'app-navbar-public',
   standalone: true,
   imports: [NgIconComponent],
-  providers: [provideIcons({ heroBars3, heroFire, heroMagnifyingGlass })],
+  providers: [provideIcons({ heroBars3, heroFire, heroMagnifyingGlass, heroSun, heroMoon })],
   templateUrl: './navbar-public.html',
   styleUrl: './navbar-public.scss',
 })
@@ -30,6 +31,7 @@ export class NavbarPublic {
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
   sound = inject(UiSoundService);
+  theme = inject(ThemeService);
   private soundBars = viewChild<ElementRef<HTMLElement>>('soundBars');
 
   toggleMenu = output<void>();
@@ -74,6 +76,10 @@ export class NavbarPublic {
         { duration: 320 + i * 60, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
       );
     });
+  }
+
+  toggleTheme() {
+    this.theme.toggle();
   }
 
   onInput(value: string) {
