@@ -7,7 +7,8 @@ répétition espacée et des examens blancs.
 Sup'Buddy est la version web d'**ASK**, notre application de bureau (Python / Tkinter) de RAG local.
 Les matières, les cours et les fonctionnalités de démonstration reprennent ceux d'ASK.
 
-> Projet Web — Objectif 3 : développement et intégration des fonctionnalités principales.
+> Projet Web — Objectif 4 : finalisation du frontend et optimisation du site
+> (voir [Finalisation et optimisation](#finalisation-et-optimisation-objectif-4)).
 
 ---
 
@@ -99,6 +100,37 @@ messages de contact, état des services (API, service IA, index).
 **Transversal** : navigation par menu latéral (tiroir sur tablette et mobile), mise en page adaptée du
 mobile au bureau, notifications (toasts), états vides et de chargement, titres de page, balises sémantiques
 et attributs ARIA, thème « cahier de révision » défini par variables CSS.
+
+---
+
+## Finalisation et optimisation (Objectif 4)
+
+**Pages et composants**
+- Toutes les pages du sitemap sont routées (11 routes chargées à la demande) ; composants partagés
+  réutilisés partout : gabarit public, barre du haut, menu latéral, bascule jour/nuit (`ThemeToggle`),
+  états vides, toasts.
+- **Film « Comment ça marche »** sur l'accueil : salle animée en 3D isométrique, lignes de rappel,
+  loupe « rayons X », lecteur de cartes perforées et QCM jouable.
+
+**UX / UI**
+- **Mode sombre** (« tableau noir ») sur toutes les pages : suit le réglage du système tant que
+  l'utilisateur n'a rien choisi, choix mémorisé, appliqué avant l'affichage (pas de flash blanc).
+- **Sons d'interface** discrets dans l'espace étudiant, avec interrupteur et volume ; le film reste muet
+  tant qu'on ne l'active pas.
+- Animations légères (surligneur du menu, transitions, film) désactivées si l'utilisateur demande
+  moins d'animations (`prefers-reduced-motion`) ; navigation adaptée au mobile et à la tablette.
+- Accessibilité : libellés ARIA explicites, couleurs du thème sombre choisies pour garder le contraste, police lisible
+  (Atkinson Hyperlegible).
+
+**Performances**
+- Routes chargées à la demande et pages publiques pré-rendues (SSR).
+- Le film de l'accueil est chargé seulement à l'approche (`@defer (on viewport)`) : le code propre à
+  l'accueil passe à ~7 kB, le film (45 kB gzip) arrive ensuite.
+- Le film se met en pause hors de l'écran ; un seul moteur audio partagé.
+- Budgets de taille respectés au build de production (styles du film répartis par fonction).
+
+**Qualité du code** : Prettier, TypeScript strict, tests unitaires (Vitest) sur les services de thème,
+de sons et la géométrie du film, tests d'API (Jest + Supertest).
 
 ---
 
