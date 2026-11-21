@@ -32,7 +32,7 @@ import { buildDirective, buildEngine, buildOverload, setCamera, topLevel } from 
   standalone: true,
   imports: [RouterLink, NgTemplateOutlet],
   templateUrl: './aperture-explainer.component.html',
-  styleUrl: './aperture-explainer.component.scss',
+  styleUrls: ['./aperture-explainer.component.scss', './explainer-xray.scss', './explainer-reader.scss'],
 })
 export class ApertureExplainerComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

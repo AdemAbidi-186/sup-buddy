@@ -53,5 +53,10 @@
     </figure>
   </section>
 
-  <app-aperture-explainer id="methode" />
+  <!-- Le film est chargé à l'approche (code splitting) ; l'emplacement garde l'ancre #methode -->
+  @defer (on viewport; prefetch on idle) {
+    <app-aperture-explainer id="methode" />
+  } @placeholder {
+    <div id="methode" class="explainer-slot" aria-hidden="true"></div>
+  }
 </app-public-shell>

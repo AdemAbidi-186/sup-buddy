@@ -154,3 +154,11 @@ h1 {
   .hero { grid-template-columns: 1fr; }
   .demo { margin-bottom: 2.5rem; }
 }
+
+/* Place réservée au film tant qu'il n'est pas chargé : pas de saut de mise en page */
+.explainer-slot {
+  max-width: 1180px;
+  min-height: 80vh;
+  margin: 2rem auto 4rem;
+  scroll-margin-top: 1.5rem;
+}
