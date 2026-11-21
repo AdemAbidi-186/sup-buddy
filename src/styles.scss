@@ -102,10 +102,6 @@
   --shadow-lg: 0 1px 0 rgba(0, 0, 0, 0.25), 0 20px 36px -18px rgba(0, 0, 0, 0.7);
 }
 
-/* Icons du basculeur de thème : on n'affiche que celui qui correspond au mode */
-:root[data-theme='dark'] .theme-icon-sun { display: none; }
-:root:not([data-theme='dark']) .theme-icon-moon { display: none; }
-
 *, *::before, *::after { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; }

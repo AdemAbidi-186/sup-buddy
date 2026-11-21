@@ -1,18 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth';
+import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 /* Gabarit des pages publiques : en-tête, contenu projeté, pied de page */
 @Component({
   selector: 'app-public-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, ThemeToggle],
   template: `
     <div class="shell grid-paper">
       <header class="nav">
         <a routerLink="/" class="brand">
           <span class="logo-mark" aria-hidden="true">S</span>
-          <span>Sup'Buddy</span>
+          <span class="brand-name">Sup'Buddy</span>
         </a>
         <nav class="links" aria-label="Navigation du site">
           <a routerLink="/" fragment="methode" class="text-link hide-sm">Comment ça marche</a>
@@ -23,6 +24,7 @@ import { AuthService } from '../../../core/services/auth';
             <a routerLink="/login" class="btn-paper hide-sm">Se connecter</a>
             <a routerLink="/register" class="btn-ink">Créer un compte</a>
           }
+          <app-theme-toggle />
         </nav>
       </header>
 
@@ -97,7 +99,7 @@ import { AuthService } from '../../../core/services/auth';
 
       .text-link { color: var(--ink-soft); text-decoration: none; font-weight: 700; font-size: 0.95rem; }
       .text-link:hover, .text-link.current { color: var(--pen); }
-      .btn-ink, .btn-paper { padding: 0.55rem 1rem; }
+      .btn-ink, .btn-paper { padding: 0.55rem 1rem; white-space: nowrap; }
     }
 
     .footer {
@@ -117,6 +119,11 @@ import { AuthService } from '../../../core/services/auth';
     @media (max-width: 720px) {
       .links { gap: 0.75rem; }
       .hide-sm { display: none; }
+    }
+
+    /* Sur téléphone, le logo seul laisse la place à la bascule jour/nuit */
+    @media (max-width: 480px) {
+      .brand-name { display: none; }
     }
   `],
 })

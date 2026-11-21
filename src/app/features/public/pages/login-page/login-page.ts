@@ -6,6 +6,7 @@ import { heroArrowRightOnRectangle, heroEnvelope, heroEye, heroEyeSlash, heroLoc
 import { apiErrorMessage } from '../../../../core/api';
 import { AuthService } from '../../../../core/services/auth';
 import { ToastService } from '../../../../core/services/toast';
+import { ThemeToggle } from '../../../../shared/components/theme-toggle/theme-toggle';
 
 /* Comptes créés par backend/src/storage/seed.ts */
 const DEMO_ACCOUNTS = {
@@ -16,7 +17,7 @@ const DEMO_ACCOUNTS = {
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, NgIconComponent],
+  imports: [ReactiveFormsModule, RouterLink, NgIconComponent, ThemeToggle],
   providers: [provideIcons({ heroEnvelope, heroLockClosed, heroArrowRightOnRectangle, heroEye, heroEyeSlash })],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',

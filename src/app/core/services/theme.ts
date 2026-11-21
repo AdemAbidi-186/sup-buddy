@@ -38,7 +38,8 @@ export class ThemeService {
   /* Suit le réglage de l'OS quand le mode choisi est « system » */
   private readonly systemDark = signal(systemPrefersDark());
 
-  readonly mode = signal<ThemeMode>(readStoredMode() ?? (systemPrefersDark() ? 'dark' : 'light'));
+  /* Sans choix enregistré, on suit l'OS (et on continue de le suivre s'il change) */
+  readonly mode = signal<ThemeMode>(readStoredMode() ?? 'system');
 
   readonly isDark = computed(() => {
     const mode = this.mode();

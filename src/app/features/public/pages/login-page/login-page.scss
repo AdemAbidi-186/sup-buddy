@@ -6,6 +6,14 @@
   justify-content: center;
   gap: 1.75rem;
   padding: 1.5rem 1rem;
+  position: relative;
+}
+
+/* Bascule jour/nuit posée dans le coin, hors du flux centré */
+.corner-toggle {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
 }
 
 .brand {

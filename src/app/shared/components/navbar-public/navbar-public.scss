@@ -184,27 +184,6 @@
     }
   }
 
-  /* Bascule jour/nuit : une seule icône visible, alignée sur les autres pastilles */
-  .theme-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid var(--grid);
-    border-radius: var(--radius-full);
-    background: var(--sheet);
-    color: var(--ink-soft);
-    cursor: pointer;
-    transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
-
-    &:hover { border-color: var(--ink-faint); color: var(--ink); background: var(--surface-sunken); }
-    &:active { transform: translateY(1px); }
-
-    .theme-icon { display: flex; font-size: 1.1rem; }
-  }
-
   /* Volume : un trait d'encre rempli au surligneur, curseur carré comme une touche */
   .sound-volume {
     --fill: 80%;

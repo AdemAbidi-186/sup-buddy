@@ -7,6 +7,7 @@ import { heroEnvelope, heroEye, heroEyeSlash, heroLockClosed, heroUser, heroUser
 import { apiErrorMessage } from '../../../../core/api';
 import { AuthService } from '../../../../core/services/auth';
 import { ToastService } from '../../../../core/services/toast';
+import { ThemeToggle } from '../../../../shared/components/theme-toggle/theme-toggle';
 
 const passwordsMatch = (group: AbstractControl): ValidationErrors | null =>
   group.get('password')?.value === group.get('confirm')?.value ? null : { mismatch: true };
@@ -14,7 +15,7 @@ const passwordsMatch = (group: AbstractControl): ValidationErrors | null =>
 @Component({
   selector: 'app-register-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, NgIconComponent],
+  imports: [ReactiveFormsModule, RouterLink, NgIconComponent, ThemeToggle],
   providers: [provideIcons({ heroUser, heroEnvelope, heroLockClosed, heroUserPlus, heroEye, heroEyeSlash })],
   templateUrl: './register-page.html',
   styleUrl: '../login-page/login-page.scss',

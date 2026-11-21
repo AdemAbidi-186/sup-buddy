@@ -22,6 +22,7 @@
         var dark = stored === 'dark'
           || (followsSystem && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (dark) document.querySelector('meta[name="theme-color"]').content = '#1f2b27';
       })();
     </script>
     <app-root></app-root>
