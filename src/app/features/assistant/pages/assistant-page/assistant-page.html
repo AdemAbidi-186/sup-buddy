@@ -72,6 +72,17 @@
                 }
               </div>
             }
+            @if (msg.sender === 'assistant' && msg.mode) {
+              <div class="badges">
+                <span class="badge" [class.badge-mock]="msg.mode === 'mock'">
+                  <ng-icon [name]="msg.mode === 'mock' ? 'heroMagnifyingGlass' : 'heroSparkles'" />
+                  {{ msg.mode === 'mock' ? 'Recherche locale' : 'Service IA' }}
+                </span>
+                @if (msg.interrupted) {
+                  <span class="badge badge-warn">Réponse interrompue</span>
+                }
+              </div>
+            }
           </div>
         </article>
       }
@@ -79,7 +90,28 @@
       @if (chat.isGenerating()) {
         <article class="message">
           <div class="avatar" aria-hidden="true"><ng-icon name="heroSparkles" /></div>
-          <div class="bubble typing" aria-label="L'assistant cherche dans vos cours"><span></span><span></span><span></span></div>
+          <div class="bubble">
+            @if (chat.streamingText()) {
+              <p class="content streaming">{{ chat.streamingText() }}<span class="caret" aria-hidden="true"></span></p>
+              @if (chat.streamingSources().length) {
+                <div class="sources">
+                  <span class="sources-label">Sources</span>
+                  @for (cite of chat.streamingSources(); track $index) {
+                    <button type="button" class="citation" (click)="chat.inspectCitation(cite)">
+                      <ng-icon name="heroBookOpen" />
+                      {{ cite.documentName }}, p. {{ cite.pageNumber }}
+                    </button>
+                  }
+                </div>
+              }
+            } @else {
+              <div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>
+            }
+
+            @if (chat.streamingStatus() && !chat.streamingText()) {
+              <p class="stream-status" aria-live="polite">{{ chat.streamingStatus() }}</p>
+            }
+          </div>
         </article>
       }
 
@@ -107,9 +139,15 @@
         maxlength="2000"
         (keydown)="onKeydown($event)"
       ></textarea>
-      <button type="submit" class="btn-ink send" data-sound="none" [disabled]="draft().trim().length < 2 || chat.isGenerating()" aria-label="Envoyer">
-        <ng-icon name="heroPaperAirplane" />
-      </button>
+      @if (chat.isGenerating()) {
+        <button type="button" class="btn-paper stop" (click)="stop()" aria-label="Arrêter la réponse" data-sound="none">
+          <ng-icon name="heroStop" />
+        </button>
+      } @else {
+        <button type="submit" class="btn-ink send" data-sound="none" [disabled]="draft().trim().length < 2" aria-label="Envoyer">
+          <ng-icon name="heroPaperAirplane" />
+        </button>
+      }
     </form>
   </section>
 

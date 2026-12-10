@@ -177,6 +177,54 @@
 
 @keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
 
+/* --- Réponse en cours de rédaction --- */
+.stream-status {
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--ink-faint);
+}
+
+.content.streaming .caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1em;
+  margin-left: 0.15rem;
+  vertical-align: text-bottom;
+  background: var(--pen);
+  animation: caret 1s steps(2) infinite;
+}
+
+@keyframes caret { 50% { opacity: 0; } }
+
+/* --- Provenance de la réponse --- */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--highlight-soft);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+
+  &.badge-mock { background: var(--surface-sunken); color: var(--ink-soft); }
+  &.badge-warn { background: rgba(245, 179, 1, 0.22); color: var(--ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing span,
+  .content.streaming .caret { animation: none; }
+}
+
 .suggestions {
   display: flex;
   flex-wrap: wrap;
@@ -196,7 +244,8 @@
   border-top: 1px solid var(--grid);
 
   .textarea { min-height: 0; max-height: 160px; field-sizing: content; resize: none; }
-  .send { padding: 0.7rem; flex-shrink: 0; }
+  .send,
+  .stop { padding: 0.7rem; flex-shrink: 0; }
 }
 
 app-source-drawer { display: contents; }

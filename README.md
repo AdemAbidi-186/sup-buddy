@@ -55,19 +55,22 @@ Les variables d'environnement facultatives sont décrites dans `.env.example`.
 | API | **NestJS 11** | Même organisation qu'Angular (modules, services, injection de dépendances, guards), validation déclarative des données (`class-validator`), structure prête pour grandir. |
 | Authentification | JWT + bcrypt | Sessions sans état ; mots de passe hachés ; rôles étudiant / administrateur vérifiés côté API. |
 | Stockage | Fichier JSON (`DbService`) | « Backend minimal » demandé par l'objectif : aucune installation. Seul ce service changera lors du passage à PostgreSQL. |
-| Recherche | BM25 sur les passages indexés (`rag-client`) | Réponses extractives, sourcées et déterministes, sans modèle d'IA. Le même client bascule vers le service IA (`RAG_MODE=live`). |
+| Recherche | BM25 dans `rag-client`, puis `ai-service` en mode live | Réponses extractives, sourcées et déterministes sans modèle ; avec `RAG_MODE=live`, les passages sont reclassés et la réponse rédigée par Ollama, en flux. |
 
-### Progression prévue
+### Chaîne de réponse
 
 ```
-Navigateur ──► Angular ──/api──► NestJS ──rag-client──► (étape suivante) ai-service FastAPI ──► Ollama
-                                   │                     moteur RAG d'ASK : embeddings, reranking
-                                   └── data/db.json      repli automatique sur la recherche BM25
+Navigateur ──► Angular ──/api──► NestJS ──rag-client──► ai-service (FastAPI) ──► Ollama
+                                   │                    reclassement + rédaction
+                                   └── data/db.json     repli automatique sur la recherche BM25
 ```
 
-L'API ne dépend pas du modèle d'IA : `rag-client` renvoie déjà le format final (réponse + sources).
-L'étape suivante consiste à porter le moteur RAG d'ASK dans `ai-service/` (squelette FastAPI présent) puis
-à passer `RAG_MODE=live`. Le site et le reste de l'API ne changent pas.
+L'API NestJS reste la seule à connaître les documents : `rag-client` retrouve les passages
+(et les affiche comme sources), puis les transmet à `ai-service`, qui les reclasse avec
+`bge-m3`, rédige avec le modèle et diffuse les mots au fil de l'eau (SSE).
+`RAG_MODE=live` (avec `AI_SERVICE_URL`) active le modèle ; par défaut, tout fonctionne sans
+IA grâce à des réponses extractives. Si le service tombe avant le premier mot, `rag-client`
+bascule sur ce repli ; s'il tombe en cours de rédaction, la réponse partielle est conservée.
 
 ---
 
@@ -81,7 +84,7 @@ L'étape suivante consiste à porter le moteur RAG d'ASK dans `ai-service/` (squ
 
 **Espace étudiant** (protégé par JWT)
 - **Tableau de bord** : cours indexés, cartes à réviser, taux de réussite, minutes d'étude des 7 derniers jours, notions à retravailler, activité récente.
-- **Assistant** : questions sur tous les cours, une matière ou un document ; réponses citant document et page ; panneau affichant le passage cité ; historique des conversations, suppression, export Markdown.
+- **Assistant** : questions sur tous les cours, une matière ou un document ; réponse affichée au fil de la rédaction, bouton d'arrêt, badge indiquant le service IA ou la recherche locale ; réponses citant document et page ; panneau affichant le passage cité ; historique des conversations, suppression, export Markdown.
 - **Mes cours** : import par glisser-déposer (PDF, TXT, MD, DOCX, PPTX ; 25 Mo max), indexation suivie en direct, filtres par titre et par matière ; les fichiers texte deviennent immédiatement interrogeables.
 - **S'entraîner** :
   - QCM corrigés par l'API (la bonne réponse n'est jamais envoyée avant la réponse de l'étudiant) ;

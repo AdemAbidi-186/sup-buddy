@@ -6,13 +6,14 @@ import {
   heroArrowDownTray,
   heroBookOpen,
   heroChatBubbleLeftRight,
+  heroMagnifyingGlass,
   heroPaperAirplane,
   heroPlus,
   heroSparkles,
+  heroStop,
   heroTrash,
   heroUser,
 } from '@ng-icons/heroicons/outline';
-import { apiErrorMessage } from '../../../../core/api';
 import { ChatService } from '../../../../core/services/chat';
 import { DocumentService } from '../../../../core/services/document';
 import { ToastService } from '../../../../core/services/toast';
@@ -31,7 +32,18 @@ const SUGGESTIONS = [
   standalone: true,
   imports: [NgIconComponent, SourceDrawer, FormsModule, DatePipe],
   providers: [
-    provideIcons({ heroSparkles, heroPaperAirplane, heroBookOpen, heroUser, heroPlus, heroTrash, heroArrowDownTray, heroChatBubbleLeftRight }),
+    provideIcons({
+      heroSparkles,
+      heroPaperAirplane,
+      heroBookOpen,
+      heroUser,
+      heroPlus,
+      heroTrash,
+      heroArrowDownTray,
+      heroChatBubbleLeftRight,
+      heroStop,
+      heroMagnifyingGlass,
+    }),
   ],
   templateUrl: './assistant-page.html',
   styleUrl: './assistant-page.scss',
@@ -69,7 +81,7 @@ export class AssistantPage implements OnInit {
     if (id) this.chat.open(id);
   }
 
-  send(text = this.draft()) {
+  async send(text = this.draft()) {
     const content = text.trim();
     if (content.length < 2 || this.chat.isGenerating()) return;
     this.draft.set('');
@@ -77,10 +89,18 @@ export class AssistantPage implements OnInit {
     const box = this.questionBox()?.nativeElement;
     if (box) box.value = '';
     this.sound.play('send');
-    this.chat.send(content).subscribe({
-      complete: () => this.sound.play('receive'),
-      error: err => this.toast.error(apiErrorMessage(err, "L'assistant n'a pas pu répondre.")),
-    });
+
+    try {
+      await this.chat.send(content);
+      this.sound.play('receive');
+    } catch (err) {
+      this.toast.error(err instanceof Error ? err.message : "L'assistant n'a pas pu répondre.");
+    }
+  }
+
+  /* Arrête la génération ; la réponse partielle est conservée par l'API */
+  stop() {
+    this.chat.abort();
   }
 
   onKeydown(e: KeyboardEvent) {

@@ -48,7 +48,20 @@ export interface ChatMessage {
   content: string;
   sources?: Citation[];
   timestamp: string;
+  /* 'live' = servi par le modèle, 'mock' = recherche locale ; absent pour l'ancien historique */
+  mode?: 'live' | 'mock';
+  /* Vrai si la génération a été arrêtée avant la fin */
+  interrupted?: boolean;
 }
+
+/* Événements du flux POST /api/chats/ask/stream (voir backend/src/rag-client/rag-events.ts) */
+export type ChatStreamEvent =
+  | { event: 'status'; data: { phase: 'searching' | 'reranking' | 'writing'; label: string; mode: 'live' | 'mock' } }
+  | { event: 'sources'; data: { sources: Citation[]; mode: 'live' | 'mock' } }
+  | { event: 'token'; data: { text: string } }
+  | { event: 'done'; data: { mode: 'live' | 'mock'; usedMs: number; note?: string } }
+  | { event: 'error'; data: { message: string } }
+  | { event: 'conversation'; data: { conversationId: string; messageId: string; interrupted: boolean } };
 
 export interface Conversation {
   id: string;
