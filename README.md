@@ -20,20 +20,17 @@ Les matières, les cours et les fonctionnalités de démonstration reprennent ce
 Prérequis : **Node.js 22+** et npm. Aucune base de données n'est nécessaire. Le service IA (Python,
 voir `ai-service/README.md`) est facultatif : il lit les PDF, DOCX et PPTX importés et rédige les réponses.
 
+**Sous Windows : double-cliquer sur `run.bat`.** Il installe les dépendances au premier lancement, active l'IA si Ollama et
+le service IA sont présents, puis ouvre le site. À la main :
+
 ```bash
 npm run setup        # installe les dépendances du site et de l'API
 npm run api          # terminal 1 : API NestJS sur http://localhost:3000/api
 npm start            # terminal 2 : site Angular sur http://localhost:4200
 ```
 
-Sous Windows, un script ouvre les deux terminaux d'un coup :
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
-```
-
 **Avec l'IA** : installer [Ollama](https://ollama.com) et le service IA (`ai-service/README.md`), télécharger les modèles
-(`ollama pull qwen3.5:9b` et `ollama pull bge-m3`, 8 Go de mémoire graphique conseillés), puis ajouter `-WithAi` à la commande.
+(`ollama pull qwen3.5:9b` et `ollama pull bge-m3`, 8 Go de mémoire graphique conseillés), puis lancer Ollama avant `run.bat`.
 La première réponse prend une vingtaine de secondes, le temps de charger le modèle.
 
 En développement, Angular relaie `/api` vers le port 3000 (`proxy.conf.json`).
@@ -203,7 +200,7 @@ prototypes/                   maquettes HTML de l'objectif 2
 
 ## Tests
 
-- **API** (`backend/test`, 53 tests) : algorithme SM-2, découpage et classement de la recherche,
+- **API** (`backend/test`, 54 tests) : algorithme SM-2, découpage et classement de la recherche,
   inscription et connexion, protection des routes et des rôles, isolement des conversations entre utilisateurs,
   QCM qui ne divulgue pas la réponse, formulaire de contact, import de cours, génération d'exercices, réponses en flux,
   mot de passe et suppression de compte, limite des essais de connexion, pages et fichiers des cours.

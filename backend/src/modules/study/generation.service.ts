@@ -161,8 +161,9 @@ const toPublic = ({ userId: _, ...job }: Job) => job;
  */
 export function spread<T>(items: T[], limit: number, random = Math.random): T[] {
   const size = Math.min(limit, items.length);
-  const step = items.length / size;
-  const picked = Array.from({ length: size }, (_, i) => items[Math.min(items.length - 1, Math.floor((i + random()) * step))]);
+  /* Bornes entières : deux tranches voisines ne partagent aucun élément */
+  const start = (i: number) => Math.floor((i * items.length) / size);
+  const picked = Array.from({ length: size }, (_, i) => items[start(i) + Math.floor(random() * (start(i + 1) - start(i)))]);
   const lots = Math.ceil(size / 6);
   return Array.from({ length: lots }, (_, lot) => picked.filter((_, i) => i % lots === lot)).flat();
 }

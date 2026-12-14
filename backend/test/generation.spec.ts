@@ -204,6 +204,15 @@ describe('spread', () => {
     }
   });
 
+  it('ne prend jamais deux fois le même passage, même au bord de deux tranches', () => {
+    for (const length of [19, 20, 35, 100]) {
+      let i = 0;
+      const edges = () => (i++ % 2 ? 0 : 0.999);
+      const picked = spread(Array.from({ length }, (_, n) => n), 18, edges);
+      expect(new Set(picked).size).toBe(18);
+    }
+  });
+
   it('rend tout quand le cours est court', () => {
     expect(spread([1, 2, 3], 18).sort()).toEqual([1, 2, 3]);
     expect(spread([], 18)).toEqual([]);

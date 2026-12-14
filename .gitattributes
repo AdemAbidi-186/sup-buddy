@@ -1,6 +1,8 @@
 # Fins de ligne : LF dans le dépôt et dans la copie de travail, sur tous les postes.
 # Évite les avertissements « LF will be replaced by CRLF » sous Windows.
 * text=auto eol=lf
+# cmd.exe lit mal les étiquettes d'un .bat en LF
+*.bat text eol=crlf
 
 # Fichiers binaires, jamais convertis
 *.png binary
