@@ -121,10 +121,22 @@
 
 .meta { margin: 0; font-size: 0.85rem; color: var(--ink-soft); &.faint { color: var(--ink-faint); font-size: 0.8rem; } }
 
+.note {
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+
+  &.bad { color: var(--danger-ink); }
+}
+
+/* Actions alignées en bas, quelle que soit la longueur de la note */
+.doc-card > :nth-last-child(2) { margin-bottom: 0.85rem; }
+
 .doc-actions {
   display: flex;
   gap: 0.25rem;
-  margin-top: 0.85rem;
+  margin-top: auto;
   padding-top: 0.5rem;
   border-top: 1px dashed var(--grid);
 
@@ -136,4 +148,18 @@
 @media (max-width: 640px) {
   .upload { grid-template-columns: 1fr; }
   .search { min-width: 0; width: 100%; }
+}
+
+/* Le titre ouvre le cours */
+.doc-title button {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  &:hover { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
 }

@@ -11,6 +11,8 @@ export interface UserRecord {
   createdAt: string;
   lastActiveAt: string;
   streakDays: number;
+  /* Les jetons émis avant cette date (en secondes) sont refusés : mot de passe changé */
+  sessionsValidFrom?: number;
 }
 
 export interface SubjectRecord {
@@ -28,6 +30,8 @@ export interface DocumentRecord {
   uploadedAt: string;
   uploadedBy: string;
   status: 'indexed' | 'processing' | 'error';
+  /* Raison de l'échec, ou avertissement (pages scannées non lues) */
+  note?: string;
   storedFile?: string;
 }
 
@@ -78,6 +82,9 @@ export interface QuizQuestionRecord {
   explanation: string;
   sourceDoc: string;
   sourcePage: number;
+  /* Questions générées : cours d'origine et étudiant qui les a demandées */
+  documentId?: string;
+  createdBy?: string;
 }
 
 export interface QuizAttemptRecord {
@@ -94,6 +101,10 @@ export interface FlashcardRecord {
   subject: string;
   front: string;
   back: string;
+  /* Cartes générées : page du cours dont elles sont tirées */
+  documentId?: string;
+  sourceDoc?: string;
+  sourcePage?: number;
   /* État SM-2 */
   easiness: number;
   interval: number;

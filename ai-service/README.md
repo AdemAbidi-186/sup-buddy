@@ -18,12 +18,29 @@ uvicorn app.main:app --reload --port 8000
 | Route | Rôle |
 | --- | --- |
 | `GET /health` | État du service et disponibilité d'Ollama |
+| `POST /documents/extract?extension=.pdf` | Fichier PDF, DOCX ou PPTX (corps brut) → passages avec leur page, et pages scannées non lues |
+| `POST /study/generate` | Passages → QCM ou flashcards vérifiés, avec leur page |
 | `POST /ask` | Question + passages → réponse JSON, ou flux SSE si `"stream": true` |
 
 Le flux SSE utilise les mêmes événements que l'API NestJS : `status`, `sources`,
 `token`, `done`, `error`.
 
+## Génération d'exercices
+
+Le modèle rédige par lots de 5 à partir de 6 passages. Un élément n'est renvoyé que si :
+
+1. sa forme est correcte (4 options différentes, un passage source existant, pas de renvoi à « l'extrait ») ;
+2. ses formules figurent telles quelles dans le passage cité ;
+3. le modèle, relisant la question sans connaître la réponse prévue, trouve cette seule réponse
+   (pour une flashcard : confirme que le verso est exact) ;
+4. il ne répète pas une question déjà posée.
+
+Les éléments écartés sont remplacés par d'autres lots (deux au plus).
+
 ## Configuration
+
+Ces variables se règlent dans le `.env` à la racine du dépôt (voir `.env.example`).
+Les modèles s'installent avec `ollama pull qwen3.5:9b` et `ollama pull bge-m3`.
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
@@ -31,8 +48,9 @@ Le flux SSE utilise les mêmes événements que l'API NestJS : `status`, `source
 | `LLM_MODEL` | `qwen3.5:9b` | Modèle de rédaction |
 | `EMBED_MODEL` | `bge-m3` | Modèle de similarité pour le reclassement |
 | `MAX_PASSAGES` | `4` | Passages conservés après reclassement |
-| `LLM_TIMEOUT` | `60` | Durée maximale d'une génération (secondes) |
+| `LLM_TIMEOUT` | `60` | Silence maximal du modèle avant abandon (secondes) |
 | `NUM_CTX` | `4096` | Taille du contexte envoyé au modèle |
+| `KEEP_ALIVE` | `30m` | Durée pendant laquelle Ollama garde les modèles chargés |
 
 Si Ollama est absent, le service répond quand même : il reclasse les passages et
 renvoie une réponse extractive, avec `mode: "mock"`.
@@ -46,5 +64,10 @@ curl http://localhost:8000/health
 
 Côté API NestJS, activer le service avec `RAG_MODE=live` et
 `AI_SERVICE_URL=http://localhost:8000`.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
 `data/` (cours importés, index, cache OCR) n'est pas versionné.

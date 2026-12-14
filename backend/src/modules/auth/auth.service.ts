@@ -1,9 +1,9 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'bcryptjs';
 import { UserRecord } from '../../storage/db.types';
 import { UsersService } from '../users/users.service';
-import { LoginDto, RegisterDto } from './auth.dto';
+import { ChangePasswordDto, LoginDto, RegisterDto } from './auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -26,6 +26,28 @@ export class AuthService {
     }
     this.users.touch(user.id);
     return this.session(user);
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    await this.checkPassword(userId, dto.currentPassword);
+    const user = this.users.update(userId, {
+      passwordHash: await hash(dto.newPassword, 10),
+      sessionsValidFrom: Math.floor(Date.now() / 1000),
+    });
+    return this.session(user);
+  }
+
+  async deleteAccount(userId: string, password: string) {
+    const user = await this.checkPassword(userId, password);
+    if (user.role === 'admin') throw new BadRequestException("Un compte administrateur ne peut pas être supprimé d'ici");
+    this.users.remove(userId);
+  }
+
+  /* 400 et non 401 : le site prendrait un 401 pour une session expirée et déconnecterait */
+  private async checkPassword(userId: string, password: string) {
+    const user = this.users.get(userId);
+    if (!(await compare(password, user.passwordHash))) throw new BadRequestException('Mot de passe actuel incorrect');
+    return user;
   }
 
   private session(user: UserRecord) {

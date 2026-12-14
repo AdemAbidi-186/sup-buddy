@@ -64,6 +64,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/history/pages/history-page/history-page').then(m => m.HistoryPage),
   },
   {
+    path: 'profile',
+    title: "Mon profil · Sup'Buddy",
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/profile/pages/profile-page/profile-page').then(m => m.ProfilePage),
+  },
+  {
     path: 'admin',
     title: "Administration · Sup'Buddy",
     canActivate: [authGuard, adminGuard],

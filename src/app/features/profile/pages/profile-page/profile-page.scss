@@ -1,0 +1,38 @@
+.profile { max-width: 760px; }
+
+.page-header .subtitle { overflow-wrap: anywhere; }
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.75rem;
+
+  /* Le nombre se lit avant son libellé */
+  > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  dt { font-size: 0.88rem; color: var(--ink-soft); }
+  dd { margin: 0; font-family: var(--font-display); font-size: 1.9rem; color: var(--ink); }
+}
+
+.sheet { margin-bottom: 1.25rem; }
+
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  .form-field { width: 100%; max-width: 420px; }
+}
+
+.explain { margin: 0 0 1rem; max-width: 60ch; color: var(--ink-soft); }
+.form-alert { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+/* #b3322d : assez foncé pour un texte blanc dans les deux thèmes */
+.btn-ink.danger {
+  background: #b3322d;
+  border-color: #b3322d;
+  color: #fff;
+  box-shadow: none;
+  &:hover { background: #8f2622; border-color: #8f2622; }
+}

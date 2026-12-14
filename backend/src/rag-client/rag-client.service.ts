@@ -4,14 +4,55 @@ import { Citation } from '../storage/db.types';
 import { ChatTurn, RagAskBody, RagEvent, RagMode } from './rag-events';
 import { readSse } from './sse';
 
+/* Cours lu par le service IA (ai-service/app/schemas/documents.py) */
+export interface ExtractedDocument {
+  pageCount: number;
+  passages: Array<{ page: number; text: string }>;
+  scannedPages: number[];
+}
+
+/* Génération d'exercices (ai-service/app/schemas/study.py) */
+export interface SourcePassage {
+  documentId: string;
+  documentName: string;
+  pageNumber: number;
+  text: string;
+}
+
+export interface GenerateBody {
+  kind: 'quiz' | 'flashcards';
+  count: number;
+  passages: SourcePassage[];
+  topic: string;
+  knownTopics: string[];
+  avoid: string[];
+}
+
+type ItemSource = Omit<SourcePassage, 'text'>;
+
+export interface GeneratedItems {
+  questions: Array<ItemSource & { topic: string; question: string; options: string[]; correctAnswerIndex: number; explanation: string }>;
+  cards: Array<ItemSource & { front: string; back: string }>;
+}
+
+/** Échec du service IA ; le message est destiné à l'étudiant. */
+export class AiServiceError extends Error {}
+
 export interface RagAnswer {
   content: string;
   sources: Citation[];
   mode: RagMode;
 }
 
-/* Nombre de passages envoyés au service IA (et affichés comme sources) */
+/* Passages affichés comme sources tant que le service IA ne les a pas reclassés */
 const PASSAGE_LIMIT = 4;
+/* Candidats envoyés au service IA : il en faut plus que MAX_PASSAGES pour que le reclassement puisse trier */
+const RERANK_CANDIDATES = 20;
+
+/* Un cours de 25 Mo se lit en quelques secondes ; au-delà, le service est bloqué */
+const EXTRACT_TIMEOUT_MS = 120_000;
+/* 12 questions demandent environ deux minutes sur un PC portable avec carte graphique */
+const GENERATE_TIMEOUT_MS = 280_000;
 
 /* Événements qu'un service IA a le droit d'émettre */
 const UPSTREAM_EVENTS = new Set(['status', 'sources', 'token', 'done', 'error']);
@@ -158,6 +199,55 @@ export class RagClientService {
     }
   }
 
+  /* ----------------------------- Lecture des cours ------------------------------ */
+
+  /** Texte d'un PDF, DOCX ou PPTX, découpé en passages. Ne dépend ni d'Ollama ni de RAG_MODE. */
+  extract(file: Buffer, extension: string): Promise<ExtractedDocument> {
+    return this.call(`/documents/extract?extension=${encodeURIComponent(extension)}`, {
+      body: new Uint8Array(file),
+      contentType: 'application/octet-stream',
+      timeoutMs: EXTRACT_TIMEOUT_MS,
+      down: "Le service de lecture des cours n'est pas démarré. Relancez la lecture une fois qu'il l'est.",
+      failed: 'La lecture de ce document a échoué.',
+    });
+  }
+
+  /** QCM ou flashcards rédigés par le modèle à partir des passages fournis. Peut durer plusieurs minutes. */
+  generate(body: GenerateBody): Promise<GeneratedItems> {
+    return this.call('/study/generate', {
+      body: JSON.stringify(body),
+      contentType: 'application/json',
+      timeoutMs: GENERATE_TIMEOUT_MS,
+      down: "Le service IA n'est pas disponible : la génération en a besoin.",
+      failed: 'La génération a échoué. Réessayez.',
+    });
+  }
+
+  private async call<T>(
+    path: string,
+    options: { body: BodyInit; contentType: string; timeoutMs: number; down: string; failed: string },
+  ): Promise<T> {
+    let res: Response;
+    try {
+      res = await fetch(this.aiUrl + path, {
+        method: 'POST',
+        headers: { 'Content-Type': options.contentType },
+        body: options.body,
+        signal: AbortSignal.timeout(options.timeoutMs),
+      });
+    } catch (err) {
+      this.logger.warn(`Service IA injoignable (${(err as Error).message})`);
+      throw new AiServiceError(options.down);
+    }
+    if (res.ok) return (await res.json()) as T;
+
+    /* 422 et 503 portent une explication rédigée pour l'étudiant */
+    const detail = ((await res.json().catch(() => null)) as { detail?: unknown } | null)?.detail;
+    if ((res.status === 422 || res.status === 503) && typeof detail === 'string') throw new AiServiceError(detail);
+    this.logger.warn(`Service IA : HTTP ${res.status} sur ${path.split('?')[0]}`);
+    throw new AiServiceError(options.failed);
+  }
+
   async isAiServiceUp(): Promise<boolean> {
     try {
       const res = await fetch(`${this.aiUrl}/health`, { signal: AbortSignal.timeout(1500) });
@@ -203,8 +293,8 @@ export class RagClientService {
   }
 
   /** Les mêmes passages, au format citation utilisé par le site. */
-  retrieve(question: string, scope: string): Citation[] {
-    return this.search(question, scope, PASSAGE_LIMIT).map(h => ({
+  retrieve(question: string, scope: string, limit = PASSAGE_LIMIT): Citation[] {
+    return this.search(question, scope, limit).map(h => ({
       documentId: h.document.id,
       documentName: h.document.title,
       pageNumber: h.passage.page,
@@ -218,7 +308,7 @@ export class RagClientService {
     return {
       question,
       scope,
-      passages: this.retrieve(question, scope).map(c => ({
+      passages: this.retrieve(question, scope, RERANK_CANDIDATES).map(c => ({
         documentId: c.documentId,
         documentName: c.documentName,
         pageNumber: c.pageNumber,

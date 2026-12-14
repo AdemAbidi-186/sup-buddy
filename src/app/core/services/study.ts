@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../api';
-import { AnswerResult, ExamResult, Flashcard, MockExam, QuizQuestion, RagAnswer, Summary } from '../models/api.models';
+import { AnswerResult, ExamResult, Flashcard, Generation, GenerationRequest, MockExam, QuizQuestion, RagAnswer, Summary } from '../models/api.models';
 
 const subjectParams = (subject: string, count: number) => {
   let params = new HttpParams().set('count', count);
@@ -20,6 +20,19 @@ export class StudyService {
 
   answer(questionId: string, answerIndex: number) {
     return this.http.post<AnswerResult>(`${this.base}/quiz/answer`, { questionId, answerIndex });
+  }
+
+  /* La génération continue côté API ; generation() donne son avancement */
+  generate(request: GenerationRequest) {
+    return this.http.post<Generation>(`${this.base}/generate`, request);
+  }
+
+  generation(id: string) {
+    return this.http.get<Generation>(`${this.base}/generate/${id}`);
+  }
+
+  removeQuestion(id: string) {
+    return this.http.delete<void>(`${this.base}/quiz/${id}`);
   }
 
   finishQuiz(subject: string, score: number, total: number) {

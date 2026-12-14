@@ -2,7 +2,10 @@ fastapi
 uvicorn[standard]
 httpx
 pydantic
-pypdf
+python-dotenv
+pymupdf
+python-docx
+python-pptx
 rank-bm25
 numpy
 sympy

@@ -1,18 +1,27 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { apiErrorMessage } from '../../../../core/api';
 import { AnswerResult, QuizQuestion } from '../../../../core/models/api.models';
+import { ExerciseGenerationService } from '../../../../core/services/exercise-generation';
 import { StudyService } from '../../../../core/services/study';
 import { ToastService } from '../../../../core/services/toast';
 import { UiSoundService } from '../../../../core/services/ui-sound';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { SourceLink } from '../../../../shared/components/source-link/source-link';
+import { ExerciseGenerator } from '../exercise-generator/exercise-generator';
 
 const QUIZ_LENGTH = 5;
 
 @Component({
   selector: 'app-quiz-qcm',
   standalone: true,
-  imports: [EmptyState],
+  imports: [EmptyState, ExerciseGenerator, SourceLink],
   template: `
+    <app-exercise-generator kind="quiz" [subject]="subject()">
+      @if (generated().length) {
+        <button type="button" class="btn-ink btn-sm start" (click)="playGenerated()">Répondre aux nouvelles questions ({{ generated().length }})</button>
+      }
+    </app-exercise-generator>
+
     <div class="quiz-card">
       @if (loading()) {
         <p class="loading">Préparation du quiz…</p>
@@ -50,6 +59,10 @@ const QUIZ_LENGTH = 5;
               <div class="explanation-box" [class.is-correct]="r.correct" role="status">
                 <strong>{{ r.correct ? 'Bonne réponse.' : 'Pas tout à fait.' }}</strong>
                 <p>{{ r.explanation }}</p>
+                <p><app-source-link [documentId]="r.documentId" [name]="r.sourceDoc" [page]="r.sourcePage" /></p>
+                @if (r.removable) {
+                  <button type="button" class="btn-link danger" (click)="removeCurrent()" [disabled]="checking()">Question fausse ou mal posée ? La retirer</button>
+                }
               </div>
             }
           </div>
@@ -73,6 +86,9 @@ const QUIZ_LENGTH = 5;
     </div>
   `,
   styles: [`
+    .start { align-self: flex-start; }
+    .explanation-box .btn-link { margin: 0.5rem 0 0 -0.5rem; }
+
     .quiz-card {
       background: var(--sheet);
       padding: 1.75rem 2rem 2rem;
@@ -223,6 +239,7 @@ export class QuizQcm {
   private study = inject(StudyService);
   private toast = inject(ToastService);
   private sound = inject(UiSoundService);
+  private generation = inject(ExerciseGenerationService);
 
   subject = input('');
   letters = 'ABCDEF';
@@ -235,6 +252,10 @@ export class QuizQcm {
   submitted = signal(false);
   checking = signal(false);
   score = signal(0);
+  /* Questions qui viennent d'être générées, pas encore commencées */
+  generated = computed(() => this.generation.result()?.questions ?? []);
+  /* Matière du quiz affiché : celle des questions générées peut différer du filtre */
+  private quizSubject = '';
 
   constructor() {
     /* Un nouveau quiz est tiré à chaque changement de matière */
@@ -253,6 +274,7 @@ export class QuizQcm {
     this.study.quiz(this.subject(), QUIZ_LENGTH).subscribe({
       next: q => {
         this.questions.set(q);
+        this.quizSubject = this.subject();
         this.reset();
         this.loading.set(false);
       },
@@ -261,6 +283,15 @@ export class QuizQcm {
         this.toast.error(apiErrorMessage(err, 'Impossible de charger le quiz.'));
       },
     });
+  }
+
+  playGenerated() {
+    const questions = this.generated();
+    this.questions.set(questions);
+    this.quizSubject = questions[0].subject;
+    this.reset();
+    this.loading.set(false);
+    this.generation.clearResult();
   }
 
   selectOption(index: number) {
@@ -287,14 +318,40 @@ export class QuizQcm {
     });
   }
 
+  /* La question retirée ne compte pas dans le score */
+  removeCurrent() {
+    const { id } = this.currentQuestion;
+    this.checking.set(true);
+    this.study.removeQuestion(id).subscribe({
+      next: () => {
+        this.checking.set(false);
+        if (this.result()?.correct) this.score.update(s => s - 1);
+        this.questions.update(list => list.filter(q => q.id !== id));
+        this.selectedAnswer.set(null);
+        this.result.set(null);
+        this.submitted.set(false);
+        this.toast.info('Question retirée.');
+        this.finishIfDone();
+      },
+      error: err => {
+        this.checking.set(false);
+        this.toast.error(apiErrorMessage(err));
+      },
+    });
+  }
+
   next() {
     this.selectedAnswer.set(null);
     this.result.set(null);
     this.submitted.set(false);
     this.currentIndex.update(i => i + 1);
-    if (this.currentIndex() === this.questions().length) {
+    this.finishIfDone();
+  }
+
+  private finishIfDone() {
+    if (this.questions().length && this.currentIndex() === this.questions().length) {
       this.sound.play('complete');
-      this.study.finishQuiz(this.subject(), this.score(), this.questions().length).subscribe();
+      this.study.finishQuiz(this.quizSubject, this.score(), this.questions().length).subscribe();
     }
   }
 

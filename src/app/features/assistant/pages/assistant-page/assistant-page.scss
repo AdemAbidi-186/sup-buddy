@@ -151,12 +151,16 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--highlight-soft);
-  color: #1d2b5e;
+  color: var(--ink);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
 
-  &:hover { background: var(--highlight); }
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  /* Ce jaune est vif dans les deux thèmes : l'encre y reste foncée */
+  &:hover { background: var(--highlight); color: #1d2b5e; }
 }
 
 .typing {
@@ -185,18 +189,6 @@
   color: var(--ink-faint);
 }
 
-.content.streaming .caret {
-  display: inline-block;
-  width: 0.55ch;
-  height: 1em;
-  margin-left: 0.15rem;
-  vertical-align: text-bottom;
-  background: var(--pen);
-  animation: caret 1s steps(2) infinite;
-}
-
-@keyframes caret { 50% { opacity: 0; } }
-
 /* --- Provenance de la réponse --- */
 .badges {
   display: flex;
@@ -221,8 +213,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typing span,
-  .content.streaming .caret { animation: none; }
+  .typing span { animation: none; }
 }
 
 .suggestions {

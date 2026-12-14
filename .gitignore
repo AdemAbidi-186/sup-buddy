@@ -48,3 +48,14 @@ Thumbs.db
 
 # Réglages locaux de Claude Code (permissions, serveurs de prévisualisation)
 .claude/settings.local.json
+
+# Secrets et réglages locaux (.env.example reste versionné)
+.env
+.env.*
+!.env.example
+
+# Python (ai-service)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

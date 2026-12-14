@@ -1,13 +1,17 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { RagClientService } from '../../rag-client/rag-client.service';
 import { DbService } from '../../storage/db.service';
-import { QuizQuestionRecord } from '../../storage/db.types';
+import { FlashcardRecord, QuizQuestionRecord } from '../../storage/db.types';
 import { ActivityService } from '../progress/activity.service';
 import { sm2 } from './sm2';
 
 /* Les questions envoyées au navigateur ne contiennent pas la bonne réponse */
-const hideAnswer = ({ correctAnswerIndex, explanation, ...q }: QuizQuestionRecord) => q;
+export const hideAnswer = ({ correctAnswerIndex, explanation, createdBy, documentId, ...q }: QuizQuestionRecord) => q;
+
+/* La banque est partagée : on ne retire que ses propres questions, sauf l'administration */
+const canRemove = (user: AuthUser, q: QuizQuestionRecord) => !!q.createdBy && (q.createdBy === user.sub || user.role === 'admin');
 
 function shuffle<T>(items: T[]): T[] {
   const a = [...items];
@@ -33,12 +37,28 @@ export class StudyService {
     return shuffle(pool).slice(0, count).map(hideAnswer);
   }
 
-  answer(userId: string, questionId: string, answerIndex: number) {
+  answer(user: AuthUser, questionId: string, answerIndex: number) {
     const q = this.question(questionId);
     const correct = q.correctAnswerIndex === answerIndex;
-    this.db.data.quizAttempts.push({ id: randomUUID(), userId, questionId, correct, answeredAt: new Date().toISOString() });
+    this.db.data.quizAttempts.push({ id: randomUUID(), userId: user.sub, questionId, correct, answeredAt: new Date().toISOString() });
     this.db.save();
-    return { correct, correctAnswerIndex: q.correctAnswerIndex, explanation: q.explanation, sourceDoc: q.sourceDoc, sourcePage: q.sourcePage };
+    return {
+      correct,
+      correctAnswerIndex: q.correctAnswerIndex,
+      explanation: q.explanation,
+      sourceDoc: q.sourceDoc,
+      sourcePage: q.sourcePage,
+      documentId: this.sourceId(q),
+      removable: canRemove(user, q),
+    };
+  }
+
+  /* Retire une question générée fausse ou mal posée, avec les réponses qui y ont été données */
+  removeQuestion(user: AuthUser, questionId: string) {
+    if (!canRemove(user, this.question(questionId))) throw new ForbiddenException('Vous ne pouvez retirer que les questions que vous avez générées');
+    this.db.data.quizQuestions = this.db.data.quizQuestions.filter(q => q.id !== questionId);
+    this.db.data.quizAttempts = this.db.data.quizAttempts.filter(a => a.questionId !== questionId);
+    this.db.save();
   }
 
   finishQuiz(userId: string, subject: string | undefined, score: number, total: number) {
@@ -57,7 +77,7 @@ export class StudyService {
       const q = this.question(a.questionId);
       const correct = a.answerIndex === q.correctAnswerIndex;
       this.db.data.quizAttempts.push({ id: randomUUID(), userId, questionId: q.id, correct, answeredAt: new Date().toISOString() });
-      return { questionId: q.id, question: q.question, options: q.options, answerIndex: a.answerIndex, correctAnswerIndex: q.correctAnswerIndex, correct, explanation: q.explanation, sourceDoc: q.sourceDoc, sourcePage: q.sourcePage };
+      return { questionId: q.id, question: q.question, options: q.options, answerIndex: a.answerIndex, correctAnswerIndex: q.correctAnswerIndex, correct, explanation: q.explanation, sourceDoc: q.sourceDoc, sourcePage: q.sourcePage, documentId: this.sourceId(q) };
     });
     const score = details.filter(d => d.correct).length;
     const grade = details.length ? Math.round((score / details.length) * 200) / 10 : 0;
@@ -72,15 +92,14 @@ export class StudyService {
     return this.db.data.flashcards
       .filter(c => c.userId === userId && (!dueOnly || c.dueDate <= now))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-      .map(({ userId: _, ...c }) => c);
+      .map(c => this.publicCard(c));
   }
 
   createFlashcard(userId: string, card: { subject: string; front: string; back: string }) {
-    const record = { id: randomUUID(), userId, ...card, easiness: 2.5, interval: 0, repetitions: 0, dueDate: new Date().toISOString() };
+    const record: FlashcardRecord = { id: randomUUID(), userId, ...card, easiness: 2.5, interval: 0, repetitions: 0, dueDate: new Date().toISOString() };
     this.db.data.flashcards.push(record);
     this.db.save();
-    const { userId: _, ...c } = record;
-    return c;
+    return this.publicCard(record);
   }
 
   review(userId: string, id: string, grade: number) {
@@ -89,8 +108,7 @@ export class StudyService {
     Object.assign(card, sm2(card, grade));
     card.dueDate = new Date(Date.now() + card.interval * 86_400_000).toISOString();
     this.activity.log(userId, 'flashcard', `Révision : ${card.front}`, 1);
-    const { userId: _, ...c } = card;
-    return c;
+    return this.publicCard(card);
   }
 
   removeFlashcard(userId: string, id: string) {
@@ -120,6 +138,19 @@ export class StudyService {
     const answer = await this.rag.ask(question, scope);
     this.activity.log(userId, 'exam', 'Résolution guidée', 5);
     return answer;
+  }
+
+  private publicCard({ userId: _, ...card }: FlashcardRecord) {
+    return { ...card, documentId: this.sourceId(card) };
+  }
+
+  /* Cours à ouvrir pour une source. Les questions de départ ne connaissent que le titre : parmi les
+     cours du même nom, on prend celui qui contient la page citée. Absent si le cours a été supprimé. */
+  private sourceId({ documentId, sourceDoc, sourcePage }: { documentId?: string; sourceDoc?: string; sourcePage?: number }) {
+    if (documentId) return this.db.data.documents.some(d => d.id === documentId) ? documentId : undefined;
+    const sameTitle = this.db.data.documents.filter(d => d.title === sourceDoc);
+    const withPage = sameTitle.find(d => this.db.data.passages.some(p => p.documentId === d.id && p.page === sourcePage));
+    return (withPage ?? sameTitle[0])?.id;
   }
 
   private question(id: string) {

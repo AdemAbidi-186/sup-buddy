@@ -18,6 +18,7 @@ import { ChatService } from '../../../../core/services/chat';
 import { DocumentService } from '../../../../core/services/document';
 import { ToastService } from '../../../../core/services/toast';
 import { UiSoundService } from '../../../../core/services/ui-sound';
+import { RichText } from '../../../../shared/components/rich-text/rich-text';
 import { SourceDrawer } from '../../components/source-drawer/source-drawer';
 
 const SUGGESTIONS = [
@@ -30,7 +31,7 @@ const SUGGESTIONS = [
 @Component({
   selector: 'app-assistant-page',
   standalone: true,
-  imports: [NgIconComponent, SourceDrawer, FormsModule, DatePipe],
+  imports: [NgIconComponent, SourceDrawer, FormsModule, DatePipe, RichText],
   providers: [
     provideIcons({
       heroSparkles,

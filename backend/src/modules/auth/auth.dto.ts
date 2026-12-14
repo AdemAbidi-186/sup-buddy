@@ -14,6 +14,21 @@ export class RegisterDto {
   password: string;
 }
 
+export class ChangePasswordDto {
+  @IsString()
+  currentPassword: string;
+
+  @IsString()
+  @Length(8, 72, { message: 'Le mot de passe doit contenir au moins 8 caractères' })
+  @Matches(/\d/, { message: 'Le mot de passe doit contenir au moins un chiffre' })
+  newPassword: string;
+}
+
+export class DeleteAccountDto {
+  @IsString()
+  password: string;
+}
+
 export class LoginDto {
   @IsEmail({}, { message: 'Adresse e-mail invalide' })
   email: string;

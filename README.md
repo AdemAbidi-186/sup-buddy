@@ -14,7 +14,8 @@ Les matières, les cours et les fonctionnalités de démonstration reprennent ce
 
 ## Lancer le projet
 
-Prérequis : **Node.js 22+** et npm. Aucune base de données ni service externe n'est nécessaire.
+Prérequis : **Node.js 22+** et npm. Aucune base de données n'est nécessaire. Le service IA (Python,
+voir `ai-service/README.md`) est facultatif : il lit les PDF, DOCX et PPTX importés et rédige les réponses.
 
 ```bash
 npm run setup        # installe les dépendances du site et de l'API
@@ -85,9 +86,13 @@ bascule sur ce repli ; s'il tombe en cours de rédaction, la réponse partielle 
 
 **Espace étudiant** (protégé par JWT)
 - **Tableau de bord** : cours indexés, cartes à réviser, taux de réussite, minutes d'étude des 7 derniers jours, notions à retravailler, activité récente.
-- **Assistant** : questions sur tous les cours, une matière ou un document ; réponse affichée au fil de la rédaction, bouton d'arrêt, badge indiquant le service IA ou la recherche locale ; réponses citant document et page ; panneau affichant le passage cité ; historique des conversations, suppression, export Markdown.
-- **Mes cours** : import par glisser-déposer (PDF, TXT, MD, DOCX, PPTX ; 25 Mo max), indexation suivie en direct, filtres par titre et par matière ; les fichiers texte deviennent immédiatement interrogeables.
+- **Assistant** : questions sur tous les cours, une matière ou un document ; réponse affichée au fil de la rédaction, bouton d'arrêt, badge indiquant le service IA ou la recherche locale ; réponses citant document et page ; panneau affichant le passage cité ; formules LaTeX composées (KaTeX) ; historique des conversations, suppression, export Markdown.
+- **Mes cours** : import par glisser-déposer (PDF, TXT, MD, DOCX, PPTX ; 25 Mo max), indexation suivie en direct, filtres par titre et par matière ; les cours deviennent interrogeables avec leurs vraies pages (numéro de diapositive pour un PPTX) ; en cas d'échec, la raison est affichée et la lecture peut être relancée.
+- **Cours à la page citée** : chaque source (réponse, correction de QCM ou d'examen, flashcard, fiche, recherche) ouvre le cours à la
+  bonne page, par-dessus l'écran en cours ; un PDF s'affiche tel quel (pdf.js) avec le passage surligné, les autres formats et les
+  cours de démonstration affichent le texte de la page.
 - **S'entraîner** :
+  - **questions et flashcards générées depuis les cours** (un cours, une matière ou une notion), chacune avec sa page source ; la rédaction continue en arrière-plan et une question fausse peut être retirée ;
   - QCM corrigés par l'API (la bonne réponse n'est jamais envoyée avant la réponse de l'étudiant) ;
   - flashcards avec planification **SM-2** et création de cartes ;
   - examen blanc chronométré (copie ramassée à la fin du temps, note sur 20, corrigé détaillé) ;
@@ -95,6 +100,7 @@ bascule sur ce repli ; s'il tombe en cours de rédaction, la réponse partielle 
   - résolution guidée d'un énoncé d'exercice.
 - **Progression** : indicateurs et carte du cours (maîtrise par notion et par matière).
 - **Historique** : activité regroupée par jour, filtres et recherche, accès aux conversations.
+- **Mon profil** (carte en bas du menu) : nom, chiffres clés, changement de mot de passe (déconnecte les autres appareils), suppression du compte.
 - **Recherche globale** (barre du haut, `Ctrl K`) : cours, passages, conversations et flashcards.
 
 **Administration** (rôle admin) : gestion des comptes (rôle, suppression), des matières, lecture des
@@ -109,7 +115,7 @@ et attributs ARIA, thème « cahier de révision » défini par variables CSS.
 ## Finalisation et optimisation (Objectif 4)
 
 **Pages et composants**
-- Toutes les pages du sitemap sont routées (11 routes chargées à la demande) ; composants partagés
+- Toutes les pages du sitemap sont routées (12 routes chargées à la demande) ; composants partagés
   réutilisés partout : gabarit public, barre du haut, menu latéral, bascule jour/nuit (`ThemeToggle`),
   états vides, toasts.
 - **Film « Comment ça marche »** sur l'accueil : salle animée en 3D isométrique, lignes de rappel,
@@ -129,6 +135,7 @@ et attributs ARIA, thème « cahier de révision » défini par variables CSS.
 - Routes chargées à la demande et pages publiques pré-rendues (SSR).
 - Le film de l'accueil est chargé seulement à l'approche (`@defer (on viewport)`) : le code propre à
   l'accueil passe à ~7 kB, le film (45 kB gzip) arrive ensuite.
+- pdf.js et KaTeX ne sont téléchargés qu'à l'ouverture d'un PDF ou à la première formule.
 - Le film se met en pause hors de l'écran ; un seul moteur audio partagé.
 - Budgets de taille respectés au build de production (styles du film répartis par fonction).
 
@@ -151,7 +158,7 @@ backend/src/                  API NestJS
   storage/                    base JSON et données de démonstration
   common/                     guard JWT et rôles, décorateurs
 backend/test/                 tests unitaires et tests d'API
-ai-service/                   squelette du futur service IA (FastAPI)
+ai-service/                   service IA (FastAPI) : lecture des cours, reclassement, rédaction
 docs/                         livrables des objectifs 1 et 2
 prototypes/                   maquettes HTML de l'objectif 2
 ```
@@ -162,10 +169,14 @@ prototypes/                   maquettes HTML de l'objectif 2
 |---|---|---|
 | `POST /auth/register`, `POST /auth/login` | public | inscription, connexion (JWT) |
 | `GET, PATCH /users/me` | connecté | profil |
+| `POST /auth/password` · `DELETE /auth/account` | connecté | mot de passe, suppression du compte |
 | `GET /subjects` · `POST, DELETE /subjects/:id` | public · admin | matières |
-| `GET, POST /documents` · `DELETE /documents/:id` | connecté · admin | bibliothèque de cours |
+| `GET, POST /documents` · `POST /documents/:id/retry` · `DELETE /documents/:id` | connecté · connecté · admin | bibliothèque de cours, relance d'une lecture en échec |
+| `GET /documents/:id/pages/:page` · `GET /documents/:id/file` | connecté | texte d'une page, fichier d'origine |
 | `POST /chats/ask` · `GET /chats` · `GET /chats/:id/export` | connecté | assistant et historique |
 | `GET /study/quiz` · `POST /study/quiz/answer` | connecté | QCM corrigé côté serveur |
+| `POST /study/generate` · `GET /study/generate/:id` | connecté | génération de QCM ou de flashcards, suivi |
+| `DELETE /study/quiz/:id` | auteur ou admin | retire une question générée |
 | `GET /study/exam` · `POST /study/exam/submit` | connecté | examen blanc |
 | `GET, POST /study/flashcards` · `POST /study/flashcards/:id/review` | connecté | flashcards SM-2 |
 | `GET /study/summary/:documentId` · `POST /study/solve` | connecté | fiche, résolution guidée |
@@ -178,15 +189,23 @@ prototypes/                   maquettes HTML de l'objectif 2
 
 ## Tests
 
-- **API** (`backend/test`, 18 tests) : algorithme SM-2, découpage et classement de la recherche,
+- **API** (`backend/test`, 45 tests) : algorithme SM-2, découpage et classement de la recherche,
   inscription et connexion, protection des routes et des rôles, isolement des conversations entre utilisateurs,
-  QCM qui ne divulgue pas la réponse, formulaire de contact.
-- **Site** (`src/app/**/*.spec.ts`, 12 tests) : session et intercepteur JWT (dont l'expiration),
-  gardes de navigation, messages d'erreur de l'API.
+  QCM qui ne divulgue pas la réponse, formulaire de contact, import de cours, génération d'exercices, réponses en flux,
+  mot de passe et suppression de compte, pages et fichiers des cours.
+- **Service IA** (`ai-service/tests`, 43 tests) : lecture des PDF, DOCX et PPTX, pages scannées, accents et lettres
+  grecques, découpage en passages, contrôles des questions générées (forme, doublons, formules, relecture).
+- **Site** (`src/app/**/*.spec.ts`, 55 tests) : session et intercepteur JWT (dont l'expiration),
+  gardes de navigation, messages d'erreur de l'API, suivi d'une génération, formules et mise en forme,
+  surlignage du passage cité, formulaire du profil.
 
 ## Limites connues
 
+- Les exercices générés sont relus par le modèle, pas par un enseignant : une erreur reste possible, d'où la page source
+  et le bouton de retrait. Compter environ une minute pour 5 questions sur un PC portable avec carte graphique.
+- La génération demande le service IA et Ollama ; sans eux, les questions déjà enregistrées restent disponibles.
 - Sans le service IA, les réponses sont **extractives** (passages les plus pertinents, cités) et non rédigées.
-- Le texte des PDF n'est pas encore extrait côté API : un PDF importé est listé et compté, mais seuls les
-  fichiers texte (et les cours de démonstration) sont interrogeables. L'extraction et l'OCR d'ASK
-  arriveront avec le service IA.
+- L'import de PDF, DOCX et PPTX demande le service IA démarré (sans Ollama) ; les fichiers texte sont lus par l'API.
+- Les pages scannées sont repérées et signalées, mais pas encore lues (OCR à venir).
+- Les formules complexes des PDF (fractions, sommes) perdent leur mise en page à l'extraction ; les questions
+  qui en reconstituent une sont écartées.

@@ -85,7 +85,7 @@ import { AuthService } from '../../../core/services/auth';
       </nav>
 
       <div class="sidebar-footer">
-        <div class="user-card">
+        <a class="user-card" routerLink="/profile" routerLinkActive="current" data-sound="swipe" title="Mon profil">
           <div class="avatar-circle">
             {{ authService.currentUser()?.fullName?.charAt(0) || 'U' }}
           </div>
@@ -93,7 +93,7 @@ import { AuthService } from '../../../core/services/auth';
             <span class="name">{{ authService.currentUser()?.fullName }}</span>
             <span class="email">{{ authService.currentUser()?.email }}</span>
           </div>
-        </div>
+        </a>
         <button class="logout-btn" (click)="authService.logout()" title="Se déconnecter" aria-label="Se déconnecter">
           <ng-icon name="heroArrowRightOnRectangle"></ng-icon>
         </button>
@@ -200,6 +200,14 @@ import { AuthService } from '../../../core/services/auth';
           align-items: center;
           gap: 0.65rem;
           min-width: 0;
+          flex: 1;
+          padding: 0.35rem;
+          border-radius: var(--radius-sm);
+          color: inherit;
+          text-decoration: none;
+          transition: background-color var(--transition-fast);
+
+          &:hover, &.current { background: rgba(232, 236, 248, 0.12); }
 
           .avatar-circle {
             width: 34px;

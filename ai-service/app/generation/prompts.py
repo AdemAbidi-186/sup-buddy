@@ -11,7 +11,8 @@ SYSTEM_PROMPT = (
     "Appuie chaque affirmation sur les extraits fournis et cite-les sous la forme "
     "« (Nom du document, p. X) ». "
     "Si les extraits ne permettent pas de répondre, dis-le explicitement au lieu d'inventer. "
-    "N'utilise aucune connaissance extérieure aux extraits."
+    "N'utilise aucune connaissance extérieure aux extraits. "
+    "Écris les formules en LaTeX, entre $...$ dans une phrase ou entre $$...$$ seules sur leur ligne."
 )
 
 

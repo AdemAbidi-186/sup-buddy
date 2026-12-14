@@ -1,8 +1,9 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsArray, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { GenerationService } from './generation.service';
 import { StudyService } from './study.service';
 
 class AnswerDto {
@@ -82,12 +83,56 @@ class SolveDto {
   scope?: string;
 }
 
+class GenerateDto {
+  @IsIn(['quiz', 'flashcards'])
+  kind: 'quiz' | 'flashcards';
+
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  count: number;
+
+  @IsString()
+  @Length(1, 60)
+  subject: string;
+
+  @IsOptional()
+  @IsUUID()
+  documentId?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 120)
+  topic?: string;
+}
+
 const clampCount = (raw: string | undefined, fallback: number) => Math.min(20, Math.max(1, Number(raw) || fallback));
 
 @Controller('study')
 @UseGuards(JwtAuthGuard)
 export class StudyController {
-  constructor(private readonly study: StudyService) {}
+  constructor(
+    private readonly study: StudyService,
+    private readonly generation: GenerationService,
+  ) {}
+
+  /* La génération dure une minute ou plus : elle continue en arrière-plan et le site suit son avancement */
+  @Post('generate')
+  @HttpCode(202)
+  generate(@CurrentUser() user: AuthUser, @Body() dto: GenerateDto) {
+    return this.generation.start(user.sub, { ...dto, topic: dto.topic?.trim() ?? '' });
+  }
+
+  @Get('generate/:id')
+  generationStatus(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.generation.status(user.sub, id);
+  }
+
+  @Delete('quiz/:id')
+  @HttpCode(204)
+  removeQuestion(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    this.study.removeQuestion(user, id);
+  }
 
   @Get('quiz')
   quiz(@Query('subject') subject?: string, @Query('count') count?: string) {
@@ -97,7 +142,7 @@ export class StudyController {
   @Post('quiz/answer')
   @HttpCode(200)
   answer(@CurrentUser() user: AuthUser, @Body() dto: AnswerDto) {
-    return this.study.answer(user.sub, dto.questionId, dto.answerIndex);
+    return this.study.answer(user, dto.questionId, dto.answerIndex);
   }
 
   @Post('quiz/finish')

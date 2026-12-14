@@ -1,12 +1,16 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { apiErrorMessage } from '../../../../core/api';
 import { Flashcard } from '../../../../core/models/api.models';
 import { DocumentService } from '../../../../core/services/document';
+import { ExerciseGenerationService } from '../../../../core/services/exercise-generation';
 import { StudyService } from '../../../../core/services/study';
 import { ToastService } from '../../../../core/services/toast';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { RichText } from '../../../../shared/components/rich-text/rich-text';
+import { SourceLink } from '../../../../shared/components/source-link/source-link';
+import { ExerciseGenerator } from '../exercise-generator/exercise-generator';
 
 /* Notes SM-2 proposées après avoir retourné la carte */
 const GRADES = [
@@ -19,9 +23,11 @@ const GRADES = [
 @Component({
   selector: 'app-flashcards',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, EmptyState],
+  imports: [ReactiveFormsModule, DatePipe, EmptyState, ExerciseGenerator, RichText, SourceLink],
   template: `
     <div class="flashcards-wrapper">
+      <app-exercise-generator kind="flashcards" [subject]="subject()" />
+
       <div class="toolbar">
         <div class="tabs" role="group" aria-label="Cartes affichées">
           <button type="button" [class.active]="dueOnly()" (click)="dueOnly.set(true)">À réviser ({{ dueCount() }})</button>
@@ -61,12 +67,12 @@ const GRADES = [
           <div class="card-inner" [class.flipped]="isFlipped()">
             <div class="card-face card-front">
               <span class="badge">{{ card.subject }}</span>
-              <p class="card-text">{{ card.front }}</p>
+              <app-rich-text class="card-text" [class.long]="card.front.length > 150" [text]="card.front" [inline]="true" />
               <span class="hint">Cliquez pour voir la réponse</span>
             </div>
             <div class="card-face card-back">
               <span class="badge">Réponse</span>
-              <p class="card-text">{{ card.back }}</p>
+              <app-rich-text class="card-text" [class.long]="card.back.length > 150" [text]="card.back" [inline]="true" />
               <span class="hint">Révision prévue le {{ card.dueDate | date: 'd MMM' }}</span>
             </div>
           </div>
@@ -83,6 +89,14 @@ const GRADES = [
             <button type="button" class="btn-paper" data-sound="flick" (click)="prev()">Précédente</button>
             <span class="count">{{ currentIndex() + 1 }} / {{ cards().length }}</span>
             <button type="button" class="btn-paper" data-sound="flick" (click)="next()">Suivante</button>
+          </div>
+        }
+        @if (isFlipped()) {
+          <div class="card-links">
+            @if (card.sourceDoc) {
+              <app-source-link [documentId]="card.documentId" [name]="card.sourceDoc" [page]="card.sourcePage!" />
+            }
+            <button type="button" class="btn-link danger" (click)="remove(card)">Supprimer cette carte</button>
           </div>
         }
       } @else {
@@ -119,6 +133,7 @@ const GRADES = [
       .btn-ink { align-self: flex-start; }
     }
 
+    .card-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 1rem; font-size: 0.88rem; }
     .muted { color: var(--ink-soft); }
     app-empty-state { width: 100%; }
 
@@ -177,6 +192,8 @@ const GRADES = [
 
     .badge { align-self: flex-start; font-size: 0.85rem; font-weight: 700; color: var(--margin); }
     .card-text { margin: 0; font-family: var(--font-display); font-size: clamp(1.05rem, 3.5vw, 1.35rem); line-height: 1.4; text-align: center; }
+    /* Une réponse longue tient sur la fiche, ou défile au-delà */
+    .card-text.long { font-family: var(--font-body); font-size: 1rem; overflow-y: auto; }
     .hint { font-size: 0.8rem; color: #8a93b2; text-align: center; }
 
     .controls {
@@ -204,6 +221,7 @@ export class Flashcards {
   private study = inject(StudyService);
   private toast = inject(ToastService);
   docs = inject(DocumentService);
+  private generation = inject(ExerciseGenerationService);
 
   subject = input('');
   grades = GRADES;
@@ -217,10 +235,11 @@ export class Flashcards {
   currentIndex = signal(0);
   isFlipped = signal(false);
 
-  private now = new Date().toISOString();
+  /* Relue à chaque changement de la liste : une carte générée à l'instant est déjà à réviser */
+  private now = computed(() => (this.all(), new Date().toISOString()));
   private inSubject = computed(() => this.all().filter(c => !this.subject() || c.subject === this.subject()));
-  dueCount = computed(() => this.inSubject().filter(c => c.dueDate <= this.now).length);
-  cards = computed(() => (this.dueOnly() ? this.inSubject().filter(c => c.dueDate <= this.now) : this.inSubject()));
+  dueCount = computed(() => this.inSubject().filter(c => c.dueDate <= this.now()).length);
+  cards = computed(() => (this.dueOnly() ? this.inSubject().filter(c => c.dueDate <= this.now()) : this.inSubject()));
   currentCard = computed<Flashcard | undefined>(() => this.cards()[this.currentIndex()]);
 
   form = inject(FormBuilder).nonNullable.group({
@@ -237,6 +256,18 @@ export class Flashcards {
       },
       error: () => this.loading.set(false),
     });
+    /* Cartes générées pendant que la page est ouverte : elles passent en premier */
+    effect(() => {
+      const cards = this.generation.result()?.cards ?? [];
+      if (!cards.length) return;
+      untracked(() => {
+        const known = new Set(this.all().map(c => c.id));
+        this.all.update(list => [...cards.filter(c => !known.has(c.id)), ...list]);
+        this.currentIndex.set(0);
+        this.isFlipped.set(false);
+        this.generation.clearResult();
+      });
+    });
     /* Revenir à la première carte quand la liste affichée change */
     effect(() => {
       this.subject();
@@ -247,6 +278,18 @@ export class Flashcards {
     effect(() => {
       const first = this.subject() || this.docs.subjects()[0]?.name;
       if (first) this.form.controls.subject.setValue(first);
+    });
+  }
+
+  remove(card: Flashcard) {
+    if (!confirm('Supprimer cette carte ?')) return;
+    this.study.removeFlashcard(card.id).subscribe({
+      next: () => {
+        this.all.update(list => list.filter(c => c.id !== card.id));
+        this.isFlipped.set(false);
+        if (this.currentIndex() >= this.cards().length) this.currentIndex.set(0);
+      },
+      error: err => this.toast.error(apiErrorMessage(err)),
     });
   }
 
