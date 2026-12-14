@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../api';
-import { CourseDocument, Subject } from '../models/api.models';
+import { CourseDocument, CoursePage, Subject } from '../models/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class DocumentService {
@@ -37,6 +37,24 @@ export class DocumentService {
     return this.http.post<CourseDocument>(`${API_URL}/documents`, body).pipe(
       tap(doc => {
         this.documents.update(docs => [doc, ...docs]);
+        this.watchIndexing();
+      }),
+    );
+  }
+
+  page(id: string, page: number) {
+    return this.http.get<CoursePage>(`${API_URL}/documents/${id}/pages/${page}`);
+  }
+
+  file(id: string) {
+    return this.http.get(`${API_URL}/documents/${id}/file`, { responseType: 'blob' });
+  }
+
+  /* Relance la lecture d'un cours en échec */
+  retry(id: string): Observable<CourseDocument> {
+    return this.http.post<CourseDocument>(`${API_URL}/documents/${id}/retry`, {}).pipe(
+      tap(doc => {
+        this.documents.update(docs => docs.map(d => (d.id === id ? doc : d)));
         this.watchIndexing();
       }),
     );

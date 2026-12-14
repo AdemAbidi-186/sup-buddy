@@ -60,7 +60,11 @@
           </div>
           <div class="bubble">
             <span class="sr-only">{{ msg.sender === 'user' ? 'Vous' : 'Assistant' }} :</span>
-            <p class="content">{{ msg.content }}</p>
+            @if (msg.sender === 'user') {
+              <p class="content">{{ msg.content }}</p>
+            } @else {
+              <app-rich-text [text]="msg.content" />
+            }
             @if (msg.sources?.length) {
               <div class="sources">
                 <span class="sources-label">Sources</span>
@@ -92,7 +96,7 @@
           <div class="avatar" aria-hidden="true"><ng-icon name="heroSparkles" /></div>
           <div class="bubble">
             @if (chat.streamingText()) {
-              <p class="content streaming">{{ chat.streamingText() }}<span class="caret" aria-hidden="true"></span></p>
+              <app-rich-text class="streaming" [text]="chat.streamingText()" />
               @if (chat.streamingSources().length) {
                 <div class="sources">
                   <span class="sources-label">Sources</span>

@@ -5,8 +5,10 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseIntPipe,
   Post,
   Query,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -34,6 +36,26 @@ export class DocumentsController {
     @Body('subject') subject: string,
   ) {
     return this.documents.upload(user.sub, file, subject);
+  }
+
+  /* Texte d'une page et description du cours, pour la visionneuse */
+  @Get(':id/pages/:page')
+  page(@Param('id') id: string, @Param('page', ParseIntPipe) page: number) {
+    return this.documents.page(id, page);
+  }
+
+  /* Toujours en pièce jointe : un fichier importé ne doit jamais s'exécuter sur l'adresse du site */
+  @Get(':id/file')
+  async file(@Param('id') id: string) {
+    const { content, title, type } = await this.documents.file(id);
+    return new StreamableFile(content, { type, disposition: `attachment; filename*=UTF-8''${encodeURIComponent(title)}` });
+  }
+
+  /* Relance la lecture d'un cours en échec */
+  @Post(':id/retry')
+  @HttpCode(200)
+  retry(@Param('id') id: string) {
+    return this.documents.retry(id);
   }
 
   /* La bibliothèque est partagée : seule l'administration peut supprimer un cours */

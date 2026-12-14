@@ -1,0 +1,88 @@
+<dialog
+  #dialog
+  class="viewer"
+  aria-labelledby="viewer-title"
+  (close)="viewer.close()"
+  (keydown)="onKeydown($event)"
+  (click)="$event.target === dialog && dialog.close()"
+>
+  <div class="frame">
+    <header>
+      <div class="title">
+        <h2 id="viewer-title">{{ info()?.title ?? 'Ouverture du cours…' }}</h2>
+        @if (info(); as i) {
+          <p>{{ i.subject }}</p>
+        }
+      </div>
+
+      <div class="tools">
+        @if (pdf()) {
+          <button type="button" class="btn-link" aria-label="Réduire" [disabled]="zoomStep() === 0" (click)="zoomStep.set(zoomStep() - 1)">
+            <ng-icon name="heroMagnifyingGlassMinus" />
+          </button>
+          <button type="button" class="btn-link" aria-label="Agrandir" [disabled]="zoomStep() === maxZoom" (click)="zoomStep.set(zoomStep() + 1)">
+            <ng-icon name="heroMagnifyingGlassPlus" />
+          </button>
+        }
+        @if (info()?.hasFile) {
+          <button type="button" class="btn-link" aria-label="Télécharger le fichier" title="Télécharger le fichier" (click)="download()">
+            <ng-icon name="heroArrowDownTray" />
+          </button>
+        }
+        <button type="button" class="btn-link" aria-label="Fermer" data-sound="close" (click)="dialog.close()">
+          <ng-icon name="heroXMark" />
+        </button>
+      </div>
+    </header>
+
+    <div class="body" #body tabindex="0" role="region" aria-label="Page du cours">
+      @if (error()) {
+        <p class="form-alert" role="alert">{{ error() }}</p>
+      } @else {
+        @if (fileError()) {
+          <p class="form-alert" role="alert">{{ fileError() }}</p>
+        }
+        @if (pdf()) {
+          <div class="sheet-page" [style.--zoom]="zoom()">
+            <canvas #canvas aria-hidden="true"></canvas>
+            @for (h of highlights(); track $index) {
+              <span class="highlight" aria-hidden="true" [style.left.%]="h.left" [style.top.%]="h.top" [style.width.%]="h.width" [style.height.%]="h.height"></span>
+            }
+          </div>
+          <!-- Un lecteur d'écran ne lit pas le dessin de la page : il a son texte -->
+          <p class="sr-only">{{ info()?.text }}</p>
+        } @else if (info() && !loading()) {
+          <article class="text-page">
+            @for (p of paragraphs(); track $index) {
+              <p>{{ p }}</p>
+            } @empty {
+              <p class="muted">Aucun texte n'a été lu sur cette page.</p>
+            }
+          </article>
+        }
+        @if (loading()) {
+          <p class="loading" role="status">Chargement de la page…</p>
+        }
+      }
+    </div>
+
+    @if (!error()) {
+      <footer>
+        <button type="button" class="btn-paper btn-sm" aria-label="Page précédente" [disabled]="page() <= 1" (click)="go(page() - 1)">
+          <ng-icon name="heroChevronLeft" />
+        </button>
+        <label>
+          Page
+          <input #field class="input" type="number" min="1" [max]="pageCount()" [value]="page()" (change)="goFrom(field)" />
+          / {{ pageCount() || '…' }}
+        </label>
+        <button type="button" class="btn-paper btn-sm" aria-label="Page suivante" [disabled]="page() >= pageCount()" (click)="go(page() + 1)">
+          <ng-icon name="heroChevronRight" />
+        </button>
+        @if (!onCitedPage()) {
+          <button type="button" class="btn-link" (click)="go(target().page)">Revenir à la page {{ target().page }}</button>
+        }
+      </footer>
+    }
+  </div>
+</dialog>

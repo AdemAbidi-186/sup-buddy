@@ -12,7 +12,7 @@ import { buildSeed } from './seed';
 @Injectable()
 export class DbService implements OnModuleDestroy {
   private readonly logger = new Logger(DbService.name);
-  readonly dataDir = process.env.DATA_DIR ?? join(process.cwd(), 'data');
+  readonly dataDir = process.env.DATA_DIR || join(process.cwd(), 'data');
   private readonly file = join(this.dataDir, 'db.json');
   private timer?: NodeJS.Timeout;
   readonly data: Database;

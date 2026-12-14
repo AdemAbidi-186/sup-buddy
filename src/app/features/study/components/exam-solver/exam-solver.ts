@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '../../../../core/api';
 import { RagAnswer } from '../../../../core/models/api.models';
 import { StudyService } from '../../../../core/services/study';
+import { RichText } from '../../../../shared/components/rich-text/rich-text';
+import { SourceLink } from '../../../../shared/components/source-link/source-link';
 
 const EXAMPLE = 'Une fibre a n₁ = 1,48 et n₂ = 1,46. Calculer son ouverture numérique et son angle d’acceptance.';
 
@@ -10,7 +12,7 @@ const EXAMPLE = 'Une fibre a n₁ = 1,48 et n₂ = 1,46. Calculer son ouverture 
 @Component({
   selector: 'app-exam-solver',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RichText, SourceLink],
   template: `
     <form class="sheet" (ngSubmit)="solve()">
       <div class="form-field">
@@ -33,12 +35,12 @@ const EXAMPLE = 'Une fibre a n₁ = 1,48 et n₂ = 1,46. Calculer son ouverture 
     @if (answer(); as a) {
       <article class="sheet answer" aria-live="polite">
         <h2>Pistes de résolution</h2>
-        <p class="content">{{ a.content }}</p>
+        <app-rich-text [text]="a.content" />
         @if (a.sources.length) {
           <h3>À relire dans vos cours</h3>
           <ul>
             @for (s of a.sources; track $index) {
-              <li><strong>{{ s.documentName }}</strong>, page {{ s.pageNumber }}</li>
+              <li><app-source-link [documentId]="s.documentId" [name]="s.documentName" [page]="s.pageNumber" [passage]="s.highlightedText" /></li>
             }
           </ul>
         }
@@ -54,7 +56,7 @@ const EXAMPLE = 'Une fibre a n₁ = 1,48 et n₂ = 1,46. Calculer son ouverture 
       border-left: 4px solid var(--pen);
       h2 { margin: 0 0 0.75rem; }
       h3 { margin: 1.25rem 0 0.5rem; font-family: var(--font-body); font-size: 0.95rem; color: var(--ink); }
-      .content { margin: 0; white-space: pre-line; line-height: 1.6; }
+      app-rich-text { line-height: 1.6; }
       ul { margin: 0; padding-left: 1.2rem; color: var(--ink-soft); }
     }
   `],

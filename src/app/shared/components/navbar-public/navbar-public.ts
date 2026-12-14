@@ -6,6 +6,7 @@ import { heroBars3, heroFire, heroMagnifyingGlass } from '@ng-icons/heroicons/ou
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { SearchResults } from '../../../core/models/api.models';
 import { AuthService } from '../../../core/services/auth';
+import { CoursePageTarget, CourseViewerService } from '../../../core/services/course-viewer';
 import { PublicApiService } from '../../../core/services/public-api';
 import { UiSoundService } from '../../../core/services/ui-sound';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
@@ -13,8 +14,10 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
 interface ResultLink {
   label: string;
   meta: string;
-  url: string;
+  url?: string;
   query?: Record<string, string>;
+  /* Passage de cours : ouvre la page au lieu d'un écran */
+  course?: CoursePageTarget;
 }
 
 @Component({
@@ -29,6 +32,7 @@ export class NavbarPublic {
   authService = inject(AuthService);
   private api = inject(PublicApiService);
   private router = inject(Router);
+  private viewer = inject(CourseViewerService);
   private host = inject(ElementRef<HTMLElement>);
   sound = inject(UiSoundService);
   private soundBars = viewChild<ElementRef<HTMLElement>>('soundBars');
@@ -83,7 +87,8 @@ export class NavbarPublic {
   }
 
   go(item: ResultLink) {
-    this.router.navigate([item.url], { queryParams: item.query });
+    if (item.course) this.viewer.open(item.course);
+    else this.router.navigate([item.url], { queryParams: item.query });
     this.open.set(false);
     this.query.set('');
     const input = this.searchInput()?.nativeElement;
@@ -114,7 +119,7 @@ function toGroups(r: SearchResults) {
     },
     {
       title: 'Passages de cours',
-      items: r.passages.map(p => ({ label: p.text.slice(0, 90) + (p.text.length > 90 ? '…' : ''), meta: `${p.documentName}, p. ${p.page}`, url: '/documents', query: { q: p.documentName } })),
+      items: r.passages.map(p => ({ label: p.text.slice(0, 90) + (p.text.length > 90 ? '…' : ''), meta: `${p.documentName}, p. ${p.page}`, course: { documentId: p.documentId, page: p.page, text: p.text } })),
     },
     {
       title: 'Conversations',

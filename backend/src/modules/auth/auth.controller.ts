@@ -1,5 +1,7 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { LoginDto, RegisterDto } from './auth.dto';
+import { Body, Controller, Delete, HttpCode, Ip, Post, UseGuards } from '@nestjs/common';
+import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { ChangePasswordDto, DeleteAccountDto, LoginDto, RegisterDto } from './auth.dto';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
@@ -13,7 +15,22 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  login(@Body() dto: LoginDto, @Ip() ip: string) {
+    return this.auth.login(dto, ip);
+  }
+
+  /* Renvoie une nouvelle session : les autres appareils sont déconnectés */
+  @Post('password')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto) {
+    return this.auth.changePassword(user.sub, dto);
+  }
+
+  @Delete('account')
+  @HttpCode(204)
+  @UseGuards(JwtAuthGuard)
+  deleteAccount(@CurrentUser() user: AuthUser, @Body() dto: DeleteAccountDto) {
+    return this.auth.deleteAccount(user.sub, dto.password);
   }
 }

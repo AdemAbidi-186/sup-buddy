@@ -48,6 +48,15 @@ export class AuthService {
     return this.http.patch<User>(`${API_URL}/users/me`, { fullName }).pipe(tap(user => this.store({ token: this.token()!, user })));
   }
 
+  /* L'API renvoie une nouvelle session ; celles des autres appareils sont fermées */
+  changePassword(currentPassword: string, newPassword: string): Observable<Session> {
+    return this.http.post<Session>(`${API_URL}/auth/password`, { currentPassword, newPassword }).pipe(tap(s => this.store(s)));
+  }
+
+  deleteAccount(password: string): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/auth/account`, { body: { password } }).pipe(tap(() => this.logout()));
+  }
+
   logout() {
     this.token.set(null);
     this.currentUser.set(null);

@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import json
 import time
-from typing import AsyncIterator, Sequence
+from typing import AsyncIterator
 
-from fastapi import APIRouter
+import httpx
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app import config, ollama
+from app.generation.answer import NOT_FOUND_MESSAGE, cited, drafted, standalone_question
 from app.generation.prompts import build_messages
 from app.rag.rerank import rerank
 from app.schemas.ask import AskRequest, AskResponse, Passage, Source
@@ -41,92 +43,62 @@ def to_source(passage: Passage) -> Source:
     )
 
 
-def chunk_words(text: str, size: int = 4) -> list[str]:
-    """Découpe en petits fragments pour que la réponse s'affiche progressivement."""
-    words = text.split(" ")
-    return [" ".join(words[i : i + size]) + (" " if i + size < len(words) else "") for i in range(0, len(words), size)]
-
-
-def extractive(passages: Sequence[Passage]) -> str:
-    """Réponse de repli : les meilleurs extraits, sans modèle."""
-    if not passages:
-        return (
-            "Je n'ai trouvé aucun passage pertinent dans les cours sélectionnés. "
-            "Essayez de reformuler la question avec les termes du cours, ou élargissez la portée "
-            "à « Tous les cours »."
-        )
-
-    best = passages[0]
-    answer = f"D'après « {best.documentName} » (p. {best.pageNumber}) : {best.text}"
-    if len(passages) > 1:
-        second = passages[1]
-        answer += f"\n\nÀ compléter avec « {second.documentName} » (p. {second.pageNumber}) : {second.text}"
-    return answer
-
-
-async def _local_tokens(passages: Sequence[Passage]) -> AsyncIterator[str]:
-    for fragment in chunk_words(extractive(passages)):
-        yield fragment
-
-
-async def _answer_stream(payload: AskRequest) -> AsyncIterator[str]:
+async def _events(payload: AskRequest) -> AsyncIterator[tuple[str, dict]]:
+    """Étapes de la réponse. Sans aucun mot produit, l'API NestJS répond avec sa recherche locale."""
     started = time.monotonic()
 
-    ranked = await rerank(payload.question, payload.passages, config.MAX_PASSAGES)
-    sources = [to_source(p) for p in ranked]
+    def sources(passages: list[Passage]) -> tuple[str, dict]:
+        # Une page découpée en plusieurs passages n'est listée qu'une fois, avec le mieux classé
+        pages = {(p.documentId, p.pageNumber): p for p in reversed(passages)}
+        unique = [p for p in passages if pages[p.documentId, p.pageNumber] is p]
+        return "sources", {"sources": [to_source(p).model_dump() for p in unique], "mode": "live"}
 
-    up = await ollama.is_up()
-    mode = "live" if up else "mock"
+    yield "status", {"phase": "reranking", "label": "Classement des passages…", "mode": "live"}
+    question = await standalone_question(payload.question, payload.history)
+    ranked = await rerank(question, payload.passages, config.MAX_PASSAGES)
+    messages = build_messages(payload.question, ranked, payload.history, payload.acronyms)
+    yield "status", {"phase": "writing", "label": "Rédaction de la réponse…", "mode": "live"}
 
-    yield sse("status", {"phase": "reranking", "label": "Classement des passages…", "mode": mode})
-    yield sse("sources", {"sources": [s.model_dump() for s in sources], "mode": mode})
-    yield sse("status", {"phase": "writing", "label": "Rédaction de la réponse…", "mode": mode})
-
-    produced = False
-
-    if up:
-        try:
-            messages = build_messages(payload.question, ranked, payload.history)
-            async for token in ollama.stream_chat(messages):
-                produced = True
-                yield sse("token", {"text": token})
-        except Exception:  # noqa: BLE001 — Ollama peut tomber en cours de génération
-            if produced:
-                yield sse("error", {"message": "La génération s'est interrompue ; la réponse est partielle."})
-
-    if not produced:
-        mode = "mock"
-        async for token in _local_tokens(ranked):
-            yield sse("token", {"text": token})
-
-    yield sse("done", {"mode": mode, "usedMs": int((time.monotonic() - started) * 1000)})
-
-
-async def _complete(payload: AskRequest) -> AskResponse:
-    """Variante d'un seul bloc, pour les appels qui n'utilisent pas le flux."""
-    ranked = await rerank(payload.question, payload.passages, config.MAX_PASSAGES)
-    sources = [to_source(p) for p in ranked]
-
-    if await ollama.is_up():
-        try:
-            messages = build_messages(payload.question, ranked, payload.history)
-            parts = [token async for token in ollama.stream_chat(messages)]
-            text = "".join(parts).strip()
+    text = ""
+    try:
+        async for fragment in drafted(ollama.stream_chat(messages)):
+            if fragment is None:
+                yield "token", {"text": NOT_FOUND_MESSAGE}
+                yield sources([])
+                break
+            if not text:
+                yield sources(ranked)
+            text += fragment
+            yield "token", {"text": fragment}
+        else:
+            # Ne restent que les pages réellement citées
             if text:
-                return AskResponse(content=text, sources=sources, mode="live")
-        except Exception:  # noqa: BLE001
-            pass
+                yield sources(cited(text, ranked))
+    except (httpx.HTTPError, ValueError):
+        if text:
+            yield "error", {"message": "La génération s'est interrompue ; la réponse est partielle."}
 
-    return AskResponse(content=extractive(ranked), sources=sources, mode="mock")
+    yield "done", {"mode": "live", "usedMs": int((time.monotonic() - started) * 1000)}
 
 
 @router.post("")
 async def ask(payload: AskRequest):
-    if not payload.stream:
-        return await _complete(payload)
+    if not await ollama.is_up():
+        raise HTTPException(503, "Ollama n'est pas démarré : le modèle de rédaction est indisponible.")
 
-    return StreamingResponse(
-        _answer_stream(payload),
-        media_type="text/event-stream; charset=utf-8",
-        headers=_SSE_HEADERS,
-    )
+    if payload.stream:
+        return StreamingResponse(
+            (sse(event, data) async for event, data in _events(payload)),
+            media_type="text/event-stream; charset=utf-8",
+            headers=_SSE_HEADERS,
+        )
+
+    text, sources = "", []
+    async for event, data in _events(payload):
+        if event == "token":
+            text += data["text"]
+        elif event == "sources":
+            sources = data["sources"]
+    if not text.strip():
+        raise HTTPException(503, "Le modèle de rédaction n'a pas répondu.")
+    return AskResponse(content=text.strip(), sources=sources, mode="live")

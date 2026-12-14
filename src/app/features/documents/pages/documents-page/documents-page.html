@@ -57,21 +57,32 @@
           <ng-icon name="heroDocumentText" class="doc-icon" />
           @switch (doc.status) {
             @case ('indexed') { <span class="pill ok"><ng-icon name="heroCheckCircle" /> Indexé</span> }
-            @case ('processing') { <span class="pill warn"><ng-icon name="heroArrowPath" class="spin" /> Indexation…</span> }
+            @case ('processing') { <span class="pill warn"><ng-icon name="heroArrowPath" class="spin" /> Lecture…</span> }
             @default { <span class="pill bad"><ng-icon name="heroExclamationTriangle" /> Erreur</span> }
           }
         </div>
-        <h2 class="doc-title" [title]="doc.title">{{ doc.title }}</h2>
+        <h2 class="doc-title" [title]="doc.title">
+          <button type="button" data-sound="open" (click)="viewer.open({ documentId: doc.id, page: 1 })">{{ doc.title }}</button>
+        </h2>
         <p class="meta">{{ doc.subject }}</p>
-        <p class="meta faint">{{ doc.pageCount }} p. · {{ size(doc.sizeBytes) }} ·{{ doc.uploadedAt | date: 'd MMM y' }}</p>
+        <p class="meta faint">{{ doc.pageCount ? doc.pageCount + ' p. · ' : '' }}{{ size(doc.sizeBytes) }} · {{ doc.uploadedAt | date: 'd MMM y' }}</p>
+        @if (doc.note) {
+          <p class="note" [class.bad]="doc.status === 'error'">{{ doc.note }}</p>
+        }
 
         <div class="doc-actions">
-          <button type="button" class="btn-link" [disabled]="doc.status !== 'indexed'" (click)="ask(doc)">
-            <ng-icon name="heroChatBubbleLeftRight" /> Interroger
-          </button>
-          <a class="btn-link" routerLink="/study" [queryParams]="{ tab: 'summary', doc: doc.id }">
-            <ng-icon name="heroQueueList" /> Fiche
-          </a>
+          @if (doc.status === 'error') {
+            <button type="button" class="btn-link" (click)="retry(doc)"><ng-icon name="heroArrowPath" /> Réessayer</button>
+          } @else {
+            <button type="button" class="btn-link" [disabled]="doc.status !== 'indexed'" (click)="ask(doc)">
+              <ng-icon name="heroChatBubbleLeftRight" /> Interroger
+            </button>
+            @if (doc.status === 'indexed') {
+              <a class="btn-link" routerLink="/study" [queryParams]="{ tab: 'summary', doc: doc.id }">
+                <ng-icon name="heroQueueList" /> Fiche
+              </a>
+            }
+          }
           @if (auth.isAdmin()) {
             <button type="button" class="btn-link danger" (click)="remove(doc)" [attr.aria-label]="'Supprimer ' + doc.title">
               <ng-icon name="heroTrash" />

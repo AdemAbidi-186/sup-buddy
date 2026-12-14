@@ -4,13 +4,13 @@ import { DbService } from '../../storage/db.service';
 import { Role, UserRecord } from '../../storage/db.types';
 import { STARTER_DECK } from '../../storage/seed';
 
-export type PublicUser = Omit<UserRecord, 'passwordHash'>;
+export type PublicUser = Omit<UserRecord, 'passwordHash' | 'sessionsValidFrom'>;
 
 @Injectable()
 export class UsersService {
   constructor(private readonly db: DbService) {}
 
-  toPublic({ passwordHash, ...user }: UserRecord): PublicUser {
+  toPublic({ passwordHash, sessionsValidFrom, ...user }: UserRecord): PublicUser {
     return user;
   }
 
@@ -53,7 +53,7 @@ export class UsersService {
     return user;
   }
 
-  update(id: string, changes: Partial<Pick<UserRecord, 'fullName' | 'role'>>) {
+  update(id: string, changes: Partial<Pick<UserRecord, 'fullName' | 'role' | 'passwordHash' | 'sessionsValidFrom'>>) {
     const user = this.get(id);
     Object.assign(user, changes);
     this.db.save();
@@ -69,6 +69,8 @@ export class UsersService {
     d.flashcards = d.flashcards.filter(c => c.userId !== id);
     d.quizAttempts = d.quizAttempts.filter(a => a.userId !== id);
     d.activity = d.activity.filter(a => a.userId !== id);
+    /* Ses questions générées restent dans la banque commune, sans son identité */
+    for (const q of d.quizQuestions) if (q.createdBy === id) delete q.createdBy;
     this.db.save();
   }
 

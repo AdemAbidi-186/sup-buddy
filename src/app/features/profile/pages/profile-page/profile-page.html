@@ -1,0 +1,88 @@
+<div class="profile">
+  <header class="page-header">
+    <div>
+      <h1>Mon profil</h1>
+      @if (user(); as u) {
+        <p class="subtitle">{{ u.email }} · {{ auth.isAdmin() ? 'Administrateur' : 'Étudiant' }} · inscrit le {{ u.createdAt | date: 'd MMMM y' }}</p>
+      }
+    </div>
+  </header>
+
+  <dl class="figures">
+    @for (f of figures(); track f.label) {
+      <div>
+        <dt>{{ f.label }}</dt>
+        <dd>{{ f.value }}</dd>
+      </div>
+    }
+  </dl>
+
+  <section class="sheet" aria-labelledby="name-title">
+    <h2 id="name-title">Identité</h2>
+    <form [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
+      <div class="form-field">
+        <label for="full-name">Nom complet</label>
+        <input id="full-name" class="input" formControlName="fullName" autocomplete="name" maxlength="80" [class.invalid]="show(nameForm.controls.fullName)" />
+        @if (show(nameForm.controls.fullName)) {
+          <p class="field-error">Entre 2 et 80 caractères.</p>
+        }
+      </div>
+      <button type="submit" class="btn-ink btn-sm" [disabled]="nameForm.pristine || saving() === 'name'">Enregistrer</button>
+    </form>
+  </section>
+
+  <section class="sheet" aria-labelledby="password-title">
+    <h2 id="password-title">Mot de passe</h2>
+    <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
+      <!-- Permet au gestionnaire de mots de passe de mettre à jour le bon compte -->
+      <input type="text" class="sr-only" autocomplete="username" [value]="user()?.email ?? ''" tabindex="-1" aria-hidden="true" readonly />
+      <div class="form-field">
+        <label for="current">Mot de passe actuel</label>
+        <input id="current" type="password" class="input" formControlName="current" autocomplete="current-password" />
+      </div>
+      <div class="form-field">
+        <label for="next">Nouveau mot de passe</label>
+        <input id="next" type="password" class="input" formControlName="next" autocomplete="new-password" aria-describedby="next-hint" [class.invalid]="show(passwordForm.controls.next)" />
+        <span id="next-hint" [class]="show(passwordForm.controls.next) ? 'field-error' : 'hint'">Au moins 8 caractères, dont un chiffre.</span>
+      </div>
+      <div class="form-field">
+        <label for="confirm">Confirmer le nouveau mot de passe</label>
+        <input id="confirm" type="password" class="input" formControlName="confirm" autocomplete="new-password" [class.invalid]="mismatch()" />
+        @if (mismatch()) {
+          <p class="field-error">Les deux mots de passe sont différents.</p>
+        }
+      </div>
+      @if (passwordError()) {
+        <p class="form-alert" role="alert">{{ passwordError() }}</p>
+      }
+      <button type="submit" class="btn-ink btn-sm" [disabled]="saving() === 'password'">Changer le mot de passe</button>
+    </form>
+  </section>
+
+  @if (!auth.isAdmin()) {
+    <section class="sheet" aria-labelledby="delete-title">
+      <h2 id="delete-title">Supprimer mon compte</h2>
+      <p class="explain">
+        Vos conversations, flashcards, résultats et votre historique sont effacés définitivement. Les cours importés et les questions générées restent
+        dans la bibliothèque commune.
+      </p>
+      @if (confirmDelete()) {
+        <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()" novalidate>
+          <div class="form-field">
+            <label for="delete-password">Votre mot de passe, pour confirmer</label>
+            <input id="delete-password" type="password" class="input" formControlName="password" autocomplete="current-password" />
+          </div>
+          @if (deleteError()) {
+            <p class="form-alert" role="alert">{{ deleteError() }}</p>
+          }
+          <div class="actions">
+            <button type="submit" class="btn-ink btn-sm danger" [disabled]="deleteForm.invalid || saving() === 'delete'">Supprimer définitivement</button>
+            <button type="button" class="btn-paper btn-sm" (click)="cancelDelete()">Annuler</button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" class="btn-paper btn-sm" (click)="confirmDelete.set(true)">Supprimer mon compte</button>
+      }
+    </section>
+  }
+</div>

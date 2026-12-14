@@ -18,6 +18,7 @@ import { apiErrorMessage } from '../../../../core/api';
 import { CourseDocument } from '../../../../core/models/api.models';
 import { AuthService } from '../../../../core/services/auth';
 import { ChatService } from '../../../../core/services/chat';
+import { CourseViewerService } from '../../../../core/services/course-viewer';
 import { DocumentService } from '../../../../core/services/document';
 import { ToastService } from '../../../../core/services/toast';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
@@ -48,6 +49,7 @@ const MAX_MB = 25;
 export class DocumentsPage implements OnInit {
   docService = inject(DocumentService);
   auth = inject(AuthService);
+  viewer = inject(CourseViewerService);
   private chat = inject(ChatService);
   private router = inject(Router);
   private toast = inject(ToastService);
@@ -108,7 +110,7 @@ export class DocumentsPage implements OnInit {
     this.docService.upload(file, this.uploadSubject()).subscribe({
       next: doc => {
         this.uploading.set(false);
-        this.toast.success(`« ${doc.title} » importé, indexation en cours…`);
+        this.toast.success(`« ${doc.title} » importé, lecture en cours…`);
       },
       error: err => {
         this.uploading.set(false);
@@ -121,6 +123,10 @@ export class DocumentsPage implements OnInit {
     this.chat.newConversation();
     this.chat.activeScope.set(doc.id);
     this.router.navigate(['/assistant']);
+  }
+
+  retry(doc: CourseDocument) {
+    this.docService.retry(doc.id).subscribe({ error: err => this.toast.error(apiErrorMessage(err)) });
   }
 
   remove(doc: CourseDocument) {

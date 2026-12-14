@@ -5,12 +5,13 @@ import { Summary } from '../../../../core/models/api.models';
 import { DocumentService } from '../../../../core/services/document';
 import { StudyService } from '../../../../core/services/study';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { SourceLink } from '../../../../shared/components/source-link/source-link';
 
 /* Fiche de synthèse : les idées clés d'un cours, chacune avec sa page */
 @Component({
   selector: 'app-summary-generator',
   standalone: true,
-  imports: [FormsModule, EmptyState],
+  imports: [FormsModule, EmptyState, SourceLink],
   template: `
     <section class="sheet picker">
       <label class="form-field">
@@ -37,7 +38,7 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
         @if (s.points.length) {
           <ul>
             @for (p of s.points; track $index) {
-              <li><span class="page">p. {{ p.page }}</span> {{ p.text }}</li>
+              <li><app-source-link class="page" [documentId]="s.documentId" [page]="p.page" [passage]="p.text" /> {{ p.text }}</li>
             }
           </ul>
           <button type="button" class="btn-paper btn-sm" (click)="print()">Imprimer la fiche</button>
@@ -63,7 +64,7 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
         border-bottom: 1px dashed var(--grid);
         line-height: 1.55;
       }
-      .page { flex-shrink: 0; min-width: 3.2rem; font-weight: 700; color: var(--margin); }
+      .page { flex-shrink: 0; min-width: 3.2rem; font-weight: 700; }
     }
   `],
 })

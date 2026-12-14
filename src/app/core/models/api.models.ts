@@ -33,6 +33,20 @@ export interface CourseDocument {
   uploadedAt: string;
   uploadedBy: string;
   status: 'indexed' | 'processing' | 'error';
+  /* Raison de l'échec, ou avertissement (pages scannées non lues) */
+  note?: string;
+}
+
+/* Page d'un cours, pour la visionneuse */
+export interface CoursePage {
+  documentId: string;
+  title: string;
+  subject: string;
+  page: number;
+  pageCount: number;
+  text: string;
+  hasFile: boolean;
+  isPdf: boolean;
 }
 
 export interface Citation {
@@ -94,6 +108,10 @@ export interface AnswerResult {
   explanation: string;
   sourceDoc: string;
   sourcePage: number;
+  /* Absent si le cours a été supprimé */
+  documentId?: string;
+  /* Question générée que l'utilisateur peut retirer si elle est fausse */
+  removable?: boolean;
 }
 
 export interface MockExam {
@@ -117,6 +135,7 @@ export interface ExamResult {
     explanation: string;
     sourceDoc: string;
     sourcePage: number;
+    documentId?: string;
   }>;
 }
 
@@ -129,6 +148,29 @@ export interface Flashcard {
   interval: number;
   repetitions: number;
   dueDate: string;
+  /* Cartes générées depuis un cours */
+  sourceDoc?: string;
+  sourcePage?: number;
+  documentId?: string;
+}
+
+export type GenerationKind = 'quiz' | 'flashcards';
+
+export interface GenerationRequest {
+  kind: GenerationKind;
+  count: number;
+  subject: string;
+  /* Absent : toute la matière */
+  documentId?: string;
+  topic?: string;
+}
+
+export interface Generation {
+  id: string;
+  status: 'running' | 'done' | 'error';
+  message?: string;
+  questions: QuizQuestion[];
+  cards: Flashcard[];
 }
 
 export interface Summary {

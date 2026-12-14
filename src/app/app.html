@@ -17,4 +17,10 @@
   </div>
 }
 
+@if (viewer.target(); as target) {
+  @defer (on immediate) {
+    <app-course-viewer [target]="target" />
+  }
+}
+
 <app-toaster />

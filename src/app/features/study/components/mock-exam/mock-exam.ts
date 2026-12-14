@@ -4,19 +4,22 @@ import { apiErrorMessage } from '../../../../core/api';
 import { ExamResult, MockExam as Exam } from '../../../../core/models/api.models';
 import { StudyService } from '../../../../core/services/study';
 import { ToastService } from '../../../../core/services/toast';
+import { SourceLink } from '../../../../shared/components/source-link/source-link';
+import { ExerciseGenerator } from '../exercise-generator/exercise-generator';
 
 type Phase = 'setup' | 'running' | 'done';
 
 @Component({
   selector: 'app-mock-exam',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ExerciseGenerator, SourceLink],
   template: `
     @switch (phase()) {
       @case ('setup') {
+        <app-exercise-generator kind="quiz" [subject]="subject()" />
         <section class="sheet setup">
           <h2>Examen blanc</h2>
-          <p>Des questions tirées au hasard{{ subject() ? ' en ' + subject() : ' dans toutes les matières' }}, 2 minutes par question. La copie est ramassée automatiquement à la fin du temps.</p>
+          <p>Des questions tirées au hasard, dont celles générées depuis vos cours,{{ subject() ? ' en ' + subject() : ' dans toutes les matières' }}, 2 minutes par question. La copie est ramassée automatiquement à la fin du temps.</p>
           <label class="form-field count">
             <span>Nombre de questions</span>
             <select class="select" [(ngModel)]="count">
@@ -83,7 +86,7 @@ type Phase = 'setup' | 'running' | 'done';
                 @if (!d.correct) {
                   <p>Bonne réponse : <strong>{{ d.options[d.correctAnswerIndex] }}</strong></p>
                 }
-                <p class="expl">{{ d.explanation }} <em>({{ d.sourceDoc }}, p. {{ d.sourcePage }})</em></p>
+                <p class="expl">{{ d.explanation }} <app-source-link [documentId]="d.documentId" [name]="d.sourceDoc" [page]="d.sourcePage" /></p>
               </li>
             }
           </ol>

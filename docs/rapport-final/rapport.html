@@ -1,0 +1,208 @@
+<!doctype html>
+<!-- Source du rapport. Pour refaire le PDF : ouvrir ce fichier dans Edge ou Chrome, Imprimer, Enregistrer en PDF (arrière-plans activés). -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sup'Buddy — Rapport final du projet web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 20mm 19mm 19mm; @bottom-left { content: "Sup'Buddy · Rapport final"; font: 8.5pt "Atkinson Hyperlegible", sans-serif; color: #55608a; } @bottom-right { content: counter(page); font: 8.5pt "Atkinson Hyperlegible", sans-serif; color: #55608a; } }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { margin: 0; font: 10.5pt/1.5 "Atkinson Hyperlegible", sans-serif; color: #1d2b5e; }
+  h1, h2, h3 { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1.2; break-after: avoid; }
+  h2 { font-size: 19pt; margin: 0 0 9pt; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 5pt; }
+  p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+  ul, ol { margin: 0 0 8pt; padding-left: 15pt; } li { margin-bottom: 3pt; }
+  .chapter { break-before: page; }
+  mark { background: #ffe45c; color: inherit; padding: 0 .15em; }
+  code { font: 9pt Consolas, monospace; background: #f1f3f9; padding: 0 2pt; }
+  figure { margin: 10pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; border: .75pt solid #c3cbe0; border-radius: 3pt; }
+  figcaption { font-size: 9pt; color: #55608a; margin-top: 4pt; }
+  .crop { object-fit: cover; }
+  .keep { break-inside: avoid; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14pt; width: 66%; margin: 0 auto; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 11pt; font-size: 9.5pt; line-height: 1.4; break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5pt solid #1d2b5e; padding: 4pt 8pt 4pt 0; }
+  td { border-bottom: .5pt solid #c3cbe0; padding: 4.5pt 8pt 4.5pt 0; vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .cover { page: cover; height: 297mm; padding: 42mm 24mm 24mm 34mm; position: relative; display: flex; flex-direction: column;
+    background: linear-gradient(#e0524d, #e0524d) 24mm 0 / 1pt 100% no-repeat, linear-gradient(#dfe4f0 .5pt, transparent .5pt) 0 0 / 7mm 7mm, linear-gradient(90deg, #dfe4f0 .5pt, transparent .5pt) 0 0 / 7mm 7mm, #fbfcfe; }
+  .cover h1 { font-size: 54pt; margin: 0 0 10mm; }
+  .cover .lead { font-size: 17pt; line-height: 1.45; max-width: 125mm; }
+  .cover .who { margin-top: auto; font-size: 11.5pt; line-height: 1.7; }
+  svg text { font-family: "Atkinson Hyperlegible", sans-serif; fill: #1d2b5e; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>Sup'Buddy</h1>
+  <p class="lead">Un assistant de révision qui répond à partir de vos cours et <mark>surligne la page</mark> d'où vient la réponse.</p>
+  <div class="who">
+    <strong>Rapport final du projet web</strong><br>
+    ABIDI Adem · CHAKCHOUK Mohamed<br>
+    Encadrante : Dr. Maroua Nouioua<br>
+    Sup'Com Tunis · Décembre 2026
+  </div>
+</section>
+
+<section>
+  <h2>1. Le projet en bref</h2>
+  <p>Les supports de cours de Sup'Com sont dispersés : diapositives, polycopiés, TD. Retrouver un passage prend souvent plus de temps que le comprendre. Un assistant généraliste répond vite, mais sans dire si sa réponse correspond au cours, ni où la vérifier.</p>
+  <p>Sup'Buddy répond <strong>uniquement à partir des cours importés</strong>. Chaque réponse cite le document et la page, et un clic ouvre le PDF avec le passage surligné. À partir des mêmes cours, le site crée des QCM et des flashcards, propose des examens blancs et suit la progression.</p>
+  <p>C'est la version web d'ASK, notre application de bureau. Tout fonctionne sur l'ordinateur de l'étudiant : ni les cours ni les questions ne partent vers un service en ligne.</p>
+
+  <h3>Ce que nous avions annoncé, ce qui est fait</h3>
+  <table>
+    <tr><th style="width:36%">Annoncé (objectifs 1 et 2)</th><th>Réalisé</th></tr>
+    <tr><td>Réponses tirées des cours, sourcées à la page</td><td>Fait. Réponse affichée au fil de la rédaction ; page ouverte et passage surligné.</td></tr>
+    <tr><td>Quiz, flashcards, examen blanc, fiche, résolveur</td><td>Faits. QCM et flashcards sont aussi générés depuis les cours et relus par le modèle.</td></tr>
+    <tr><td>Progression et points faibles</td><td>Fait : carte de maîtrise par notion, historique, notions à retravailler.</td></tr>
+    <tr><td>Données traitées en local</td><td>Fait : le modèle tourne avec Ollama sur le PC.</td></tr>
+    <tr><td>Base PostgreSQL</td><td>Remplacée par un fichier JSON, sans installation. Un seul service serait à réécrire.</td></tr>
+    <tr><td>Lecture des pages scannées (OCR)</td><td>Pas fait. Ces pages sont repérées et signalées à l'étudiant.</td></tr>
+    <tr><td>Calculs vérifiés par SymPy</td><td>Pas fait. Les formules d'une question générée doivent figurer telles quelles dans le cours.</td></tr>
+  </table>
+</section>
+
+<section class="chapter">
+  <h2>2. Le parcours d'un étudiant</h2>
+  <p>Les captures de ce chapitre viennent d'une seule séance, avec le vrai modèle. Le cours importé est une note de trois pages rédigée par nos soins ; les autres cours affichés sont des données de démonstration.</p>
+
+  <h3>Importer un cours</h3>
+  <p>L'étudiant dépose un fichier PDF, DOCX, PPTX, TXT ou MD. Le texte est lu page par page, découpé en passages, puis le cours devient interrogeable en quelques secondes.</p>
+  <figure><img class="crop" style="aspect-ratio:2.35;object-position:50% 68%" src="captures/02-mes-cours.png" alt="Page Mes cours avec la zone de dépôt et les cours indexés"><figcaption>Le cours importé apparaît en premier, avec son nombre de pages.</figcaption></figure>
+
+  <h3>Poser une question et vérifier la réponse</h3>
+  <p>La réponse s'écrit au fur et à mesure et cite ses pages. Les questions de suivi sont comprises : « Et comment la compenser ? » est rattachée à la dispersion chromatique de la question précédente.</p>
+  <figure><img class="crop" style="aspect-ratio:2;object-position:50% 92%" src="captures/05-suivi.png" alt="Réponse de l'assistant à une question de suivi, avec formule et source"><figcaption>Réponse à une question de suivi : formule composée, source limitée à la page réellement citée.</figcaption></figure>
+  <figure><img src="captures/04-page-citee.png" alt="PDF ouvert à la page 2 avec le passage surligné"><figcaption>Un clic sur la source ouvre le PDF à la bonne page, passage surligné.</figcaption></figure>
+
+  <div class="keep"><h3>Recevoir un refus clair</h3>
+  <p>Si la question ne concerne pas les cours, l'assistant le dit et n'affiche aucune source.</p>
+  <figure><img class="crop" style="aspect-ratio:2.2;object-position:bottom" src="captures/06-hors-sujet.png" alt="Question hors sujet refusée sans source"><figcaption>Une question hors sujet : pas de réponse inventée, pas de source trompeuse.</figcaption></figure></div>
+
+  <div class="keep"><h3>S'entraîner</h3>
+  <p>Le modèle rédige des questions à partir du cours choisi, chacune avec sa page source. Cinq questions ont demandé environ 35 secondes pendant cette séance. La correction est faite par l'API : la bonne réponse n'est jamais envoyée au navigateur avant celle de l'étudiant.</p>
+  <figure><img class="crop" style="aspect-ratio:2.45;object-position:bottom" src="captures/08-qcm-genere.png" alt="QCM généré depuis le cours, corrigé avec explication"><figcaption>Question générée depuis le cours importé, corrigée avec explication et page source.</figcaption></figure></div>
+  <figure class="two"><div><img src="captures/10-flashcards.png" alt="Flashcard retournée avec les quatre notes"><figcaption>Flashcards : l'algorithme SM-2 choisit la prochaine date de révision.</figcaption></div><div><img src="captures/11-examen.png" alt="Corrigé de l'examen blanc"><figcaption>Examen blanc chronométré, noté sur 20, avec corrigé détaillé.</figcaption></div></figure>
+
+  <div class="keep"><h3>Suivre ses progrès</h3>
+  <figure class="two"><div><img src="captures/01-tableau-de-bord.png" alt="Tableau de bord"><figcaption>Tableau de bord : cartes du jour, activité, notions à retravailler.</figcaption></div><div><img src="captures/15-mode-sombre.png" alt="Carte de maîtrise en mode sombre"><figcaption>Maîtrise par notion, ici en mode sombre.</figcaption></div></figure></div>
+</section>
+
+<section class="chapter">
+  <h2>3. Interface</h2>
+  <p>Le site reprend l'idée d'un cahier de révision : papier quadrillé, encre bleue, marge rouge et surligneur jaune. Le surligneur garde partout le même sens : c'est ce qu'il faut regarder. Cette identité a remplacé la palette indigo des maquettes de l'objectif 2.</p>
+  <ul>
+    <li><strong>Adaptation aux écrans</strong> : le menu latéral devient un tiroir sous 960 px ; aucune page testée à 390 px ne déborde.</li>
+    <li><strong>Mode sombre</strong> : il suit le réglage du système jusqu'à ce que l'étudiant choisisse, sans éclair blanc au chargement.</li>
+    <li><strong>Accessibilité</strong> : police Atkinson Hyperlegible, libellés ARIA, animations réduites si le système le demande ; une erreur n'est jamais signalée par la couleur seule.</li>
+    <li><strong>Chargement</strong> : pages publiques pré-rendues, rubriques chargées à la demande. Le premier chargement pèse 117 kB compressés ; le lecteur de PDF et les formules n'arrivent que lorsqu'on en a besoin.</li>
+  </ul>
+  <figure><img class="crop" style="aspect-ratio:2.3;object-position:top" src="captures/17-accueil.png" alt="Page d'accueil"><figcaption>Page d'accueil.</figcaption></figure>
+  <figure><div class="phones"><img src="captures/19-mobile-tableau.png" alt="Tableau de bord sur téléphone"><img src="captures/20-mobile-qcm.png" alt="QCM sur téléphone"><img src="captures/21-mobile-menu.png" alt="Menu ouvert sur téléphone"></div><figcaption style="text-align:center">Sur téléphone : tableau de bord, entraînement et menu.</figcaption></figure>
+</section>
+
+<section class="chapter">
+  <h2>4. Architecture</h2>
+  <figure>
+    <svg viewBox="0 0 640 178" role="img" aria-label="Le navigateur parle au site Angular, qui parle à l'API NestJS, qui parle au service IA FastAPI, qui parle à Ollama. L'API enregistre les données dans un fichier JSON.">
+      <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#2747c4"/></marker></defs>
+      <g fill="#fff" stroke="#1d2b5e" stroke-width="1.3"><rect x="1" y="20" width="126" height="62" rx="4"/><rect x="172" y="20" width="126" height="62" rx="4" fill="#ffe45c"/><rect x="343" y="20" width="126" height="62" rx="4"/><rect x="514" y="20" width="125" height="62" rx="4"/><rect x="172" y="130" width="126" height="44" rx="4"/></g>
+      <g stroke="#2747c4" stroke-width="1.5" marker-end="url(#a)"><path d="M127 51H170"/><path d="M298 51H341"/><path d="M469 51H512"/><path d="M235 82V128"/></g>
+      <g text-anchor="middle" font-size="13" font-weight="700"><text x="64" y="47">Angular</text><text x="235" y="47">NestJS</text><text x="406" y="47">FastAPI</text><text x="576" y="47">Ollama</text><text x="235" y="149">Fichier JSON</text></g>
+      <g text-anchor="middle" font-size="10"><text x="64" y="65">pages, affichage</text><text x="235" y="65">comptes, cours, règles</text><text x="406" y="65">lecture, rédaction</text><text x="576" y="65">modèles locaux</text><text x="235" y="165">et cours importés</text></g>
+    </svg>
+    <figcaption>L'API NestJS est la seule à connaître les comptes et les documents. Le service IA ne garde rien en mémoire.</figcaption>
+  </figure>
+  <table>
+    <tr><th style="width:21%">Couche</th><th style="width:27%">Choix</th><th>Pourquoi</th></tr>
+    <tr><td>Site</td><td>Angular 22, signals, SSR</td><td>Routage, formulaires et client HTTP intégrés ; structure commune utile à deux.</td></tr>
+    <tr><td>API</td><td>NestJS 11</td><td>Même langage et même organisation qu'Angular ; validation déclarative des données.</td></tr>
+    <tr><td>Service IA</td><td>Python, FastAPI</td><td>Les bibliothèques de lecture de PDF et d'IA sont en Python.</td></tr>
+    <tr><td>Modèles</td><td>Qwen 3.5 (9B), bge-m3</td><td>Tiennent sur la carte graphique d'un PC portable (8 Go).</td></tr>
+    <tr><td>Stockage</td><td>Fichier JSON</td><td>Aucune installation pour lancer le projet.</td></tr>
+  </table>
+
+  <h3>Comment une réponse est produite</h3>
+  <ol>
+    <li>L'API cherche les passages proches de la question dans les cours choisis (classement BM25).</li>
+    <li>Le service IA réécrit une question de suivi pour qu'elle se comprenne seule, puis garde les quatre meilleurs passages par similarité de sens.</li>
+    <li>Le modèle rédige à partir de ces passages. S'ils n'aident pas, il le déclare et l'étudiant reçoit un refus.</li>
+    <li>La réponse est envoyée mot à mot (SSE). À la fin, seules les pages citées restent affichées.</li>
+  </ol>
+
+  <div class="keep"><h3>Si l'IA tombe en panne</h3>
+  <p>Le site reste utilisable. L'API répond alors elle-même avec les passages les plus proches, toujours sourcés, et un badge « Recherche locale » prévient l'étudiant. Nous l'avons vérifié en arrêtant le service IA au milieu d'une séance. Seules la génération de nouvelles questions et la lecture de nouveaux PDF, DOCX et PPTX demandent ce service.</p>
+  <figure><img class="crop" style="aspect-ratio:2.2;object-position:50% 25%" src="captures/09-sans-ia.png" alt="Réponse fournie sans le service IA"><figcaption>La même page après l'arrêt du service IA : les passages du cours sont cités tels quels.</figcaption></figure></div>
+
+  <h3>Sécurité</h3>
+  <ul>
+    <li>Mots de passe hachés (bcrypt), sessions par jeton JWT, rôles vérifiés par l'API et non par le site seul.</li>
+    <li>Cinq essais de connexion par quart d'heure pour un même compte et une même adresse.</li>
+    <li>Changer de mot de passe déconnecte les autres appareils ; chacun peut supprimer son compte.</li>
+    <li>Les conversations d'un étudiant sont inaccessibles aux autres. Les cours importés, eux, forment une bibliothèque commune.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h2>5. Tests et qualité des réponses</h2>
+  <h3>Tests automatiques</h3>
+  <table>
+    <tr><th>Partie</th><th class="num">Tests</th><th style="padding-left:16pt">Exemples</th></tr>
+    <tr><td>API</td><td class="num">53</td><td style="padding-left:16pt">Droits d'accès, réponse du QCM jamais divulguée, limite de connexion, import</td></tr>
+    <tr><td>Service IA</td><td class="num">57</td><td style="padding-left:16pt">Lecture des fichiers, sources citées, refus hors cours, questions de suivi</td></tr>
+    <tr><td>Site</td><td class="num">55</td><td style="padding-left:16pt">Session, navigation protégée, formules, surlignage</td></tr>
+    <tr><td><strong>Total</strong></td><td class="num"><strong>165</strong></td><td style="padding-left:16pt">Tous réussis, y compris depuis une copie neuve du dépôt</td></tr>
+  </table>
+
+  <h3>Mesurer l'assistant</h3>
+  <p>Un test automatique ne dit pas si une réponse est juste. Nous avons donc écrit 30 questions sur six vrais cours de Sup'Com, posées au vrai modèle par un script (dossier <code>evaluation/</code>). Pour chacune, le script contrôle la page citée, la notion attendue et les erreurs déjà rencontrées.</p>
+  <table>
+    <tr><th></th><th class="num">Avant</th><th class="num">Après</th></tr>
+    <tr><td>Questions hors sujet refusées sans source</td><td class="num">3 sur 8</td><td class="num"><mark>8 sur 8</mark></td></tr>
+    <tr><td>Questions sur le cours réussies</td><td class="num">20 sur 20 *</td><td class="num">21 sur 22</td></tr>
+    <tr><td>Durée d'un refus</td><td class="num">3 à 13 s</td><td class="num">1 à 3 s</td></tr>
+    <tr><td>Durée d'une réponse sur le cours</td><td class="num">—</td><td class="num">3 à 18 s</td></tr>
+  </table>
+  <p style="font-size:9pt;color:#55608a">* Avec des contrôles plus souples et deux questions de moins : les deux colonnes ne se comparent pas directement sur cette ligne. Mesures faites sur un PC portable avec une RTX 5060.</p>
+
+  <h3>Ce que ces mesures nous ont appris</h3>
+  <ul>
+    <li><strong>Un score ne suffit pas.</strong> Après nos premières corrections, le script annonçait 22 sur 22. En relisant les réponses, nous avons trouvé une inégalité recopiée à l'envers et une source prise dans un autre cours. Les contrôles ont été durcis.</li>
+    <li><strong>Un seuil de ressemblance ne détecte pas le hors-sujet.</strong> « La photosynthèse » ressemble plus à notre cours d'optique (0,55) que « la borne de Cramér-Rao » à son propre cours de statistique (0,50). C'est donc le modèle qui déclare que les passages ne répondent pas.</li>
+    <li><strong>Le modèle devine les sigles.</strong> Il inventait un sens à « FR ». L'API relève maintenant les sigles définis n'importe où dans le cours et les lui donne.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h2>6. Limites et suite</h2>
+  <ul>
+    <li><strong>Une erreur connue reste.</strong> Sur le fonds de roulement négatif, le modèle lit « PC » comme « capitaux permanents » au lieu de « passifs courants ». Le cours emploie ce sigle sans le définir.</li>
+    <li><strong>L'IA peut se tromper.</strong> Les questions générées sont relues par le modèle, pas par un enseignant. D'où la page source toujours affichée et le bouton pour retirer une question fausse.</li>
+    <li><strong>Les pages scannées ne sont pas lues</strong>, et les formules complexes d'un PDF perdent parfois leur mise en forme.</li>
+    <li><strong>Le fichier JSON convient à une petite équipe</strong>, pas à une promotion entière.</li>
+    <li><strong>Le premier appel au modèle est lent</strong> (21 s mesurées), le temps de le charger ; les suivants prennent quelques secondes.</li>
+  </ul>
+  <p>Par ordre d'utilité, nous ajouterions la lecture des pages scannées, puis PostgreSQL, puis un espace où l'enseignant valide les questions générées.</p>
+
+  <h3>Organisation du travail</h3>
+  <p>Nous avons travaillé sur un dépôt Git commun, avec des branches de travail fusionnées dans <code>main</code>.</p>
+  <table>
+    <tr><th style="width:24%">Membre</th><th>Contributions principales, d'après l'historique Git</th></tr>
+    <tr><td>CHAKCHOUK Mohamed</td><td>Première version modernisée de l'interface Angular, mode sombre, liaison en flux entre Angular, NestJS, FastAPI et Ollama.</td></tr>
+    <tr><td>ABIDI Adem</td><td>API NestJS, identité « cahier de révision », film de l'accueil, import des cours, génération d'exercices, lecteur de PDF, profil, évaluation.</td></tr>
+  </table>
+
+  <h3>Lancer le projet</h3>
+  <p>Le fichier <code>README.md</code> détaille l'installation. Sans IA, deux commandes suffisent avec Node.js 22 : <code>npm run setup</code>, puis <code>scripts\start-dev.ps1</code>. Le site s'ouvre sur <code>http://localhost:4200</code> ; la page de connexion propose un compte étudiant et un compte administrateur de démonstration.</p>
+</section>
+</body>
+</html>

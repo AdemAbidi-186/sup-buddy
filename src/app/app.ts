@@ -5,6 +5,8 @@ import { filter, map, tap } from 'rxjs';
 import { Sidebar } from './shared/components/sidebar/sidebar';
 import { NavbarPublic } from './shared/components/navbar-public/navbar-public';
 import { Toaster } from './shared/components/toaster/toaster';
+import { CourseViewer } from './shared/components/course-viewer/course-viewer';
+import { CourseViewerService } from './core/services/course-viewer';
 import { UiSoundService } from './core/services/ui-sound';
 
 /* Pages affichées sans la barre latérale ni la barre de recherche */
@@ -13,13 +15,14 @@ const PUBLIC_ROUTES = ['/', '/login', '/register', '/contact'];
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, Sidebar, NavbarPublic, Toaster],
+  imports: [RouterOutlet, Sidebar, NavbarPublic, Toaster, CourseViewer],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   private router = inject(Router);
   private sound = inject(UiSoundService);
+  viewer = inject(CourseViewerService);
 
   /* Menu latéral replié en tiroir sur mobile */
   menuOpen = signal(false);

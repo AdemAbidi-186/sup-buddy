@@ -1,14 +1,14 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import { heroBookOpen, heroXMark } from '@ng-icons/heroicons/outline';
 import { ChatService } from '../../../../core/services/chat';
+import { CourseViewerService } from '../../../../core/services/course-viewer';
 
 /* Panneau latéral affichant le passage de cours cité par une réponse */
 @Component({
   selector: 'app-source-drawer',
   standalone: true,
-  imports: [NgIconComponent, RouterLink],
+  imports: [NgIconComponent],
   providers: [provideIcons({ heroBookOpen, heroXMark })],
   template: `
     @if (chatService.selectedCitation(); as source) {
@@ -29,7 +29,7 @@ import { ChatService } from '../../../../core/services/chat';
         </blockquote>
 
         <p class="note">Passage retrouvé dans vos cours et utilisé pour construire la réponse.</p>
-        <a routerLink="/documents" [queryParams]="{ q: source.documentName }" class="btn-paper btn-sm">Voir le document</a>
+        <button type="button" class="btn-paper btn-sm" data-sound="open" (click)="viewer.open({ documentId: source.documentId, page: source.pageNumber, text: source.highlightedText })">Ouvrir le cours à cette page</button>
       </aside>
     }
   `,
@@ -85,4 +85,5 @@ import { ChatService } from '../../../../core/services/chat';
 })
 export class SourceDrawer {
   chatService = inject(ChatService);
+  viewer = inject(CourseViewerService);
 }
