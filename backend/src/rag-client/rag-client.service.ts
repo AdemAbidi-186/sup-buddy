@@ -1,12 +1,20 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DbService } from '../storage/db.service';
 import { Citation } from '../storage/db.types';
+import { ChatTurn, RagAskBody, RagEvent, RagMode } from './rag-events';
+import { readSse } from './sse';
 
 export interface RagAnswer {
   content: string;
   sources: Citation[];
-  mode: 'live' | 'mock';
+  mode: RagMode;
 }
+
+/* Nombre de passages envoyés au service IA (et affichés comme sources) */
+const PASSAGE_LIMIT = 4;
+
+/* Événements qu'un service IA a le droit d'émettre */
+const UPSTREAM_EVENTS = new Set(['status', 'sources', 'token', 'done', 'error']);
 
 /* Mots trop fréquents (ou propres à la formulation d'une question) pour aider au classement.
    Comparés après suppression des accents. */
@@ -24,18 +32,41 @@ export function tokenize(text: string): string[] {
   return text
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .split(/[^a-z0-9]+/)
     .filter(t => t.length > 1 && !STOP_WORDS.has(t));
+}
+
+/** Découpe un texte en morceaux de `size` mots, en conservant les espaces et sauts de ligne. */
+export function chunkWords(text: string, size = 4): string[] {
+  const parts = text.split(/(\s+)/);
+  const chunks: string[] = [];
+  let current = '';
+  let words = 0;
+
+  for (const part of parts) {
+    if (!part) continue;
+    current += part;
+    if (!/^\s+$/.test(part)) words++;
+    if (words >= size) {
+      chunks.push(current);
+      current = '';
+      words = 0;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
 }
 
 /**
  * Client du service IA.
  *
- * - Mode « live » (RAG_MODE=live) : la question est transmise au service FastAPI
- *   (ai-service), qui reprendra le moteur RAG d'ASK.
- * - Mode « mock » (par défaut) : recherche par mots-clés (score de type BM25) dans
- *   les passages indexés, et réponse extractive citant le document et la page.
+ * - Mode « live » (RAG_MODE=live) : la question et les passages retrouvés par l'API
+ *   sont transmis au service FastAPI (ai-service), qui reclasse, rédige et renvoie
+ *   la réponse en flux SSE (un événement par mot).
+ * - Mode « mock » (par défaut) : réponse extractive à partir des passages indexés,
+ *   diffusée sur le même contrat d'événements, pour que le site se comporte à
+ *   l'identique sans modèle.
  *
  * Le mode mock sert aussi de repli si le service IA ne répond pas.
  */
@@ -43,9 +74,11 @@ export function tokenize(text: string): string[] {
 export class RagClientService {
   private readonly logger = new Logger(RagClientService.name);
   private readonly aiUrl = process.env.AI_SERVICE_URL ?? 'http://localhost:8000';
-  readonly mode: 'live' | 'mock' = process.env.RAG_MODE === 'live' ? 'live' : 'mock';
+  readonly mode: RagMode = process.env.RAG_MODE === 'live' ? 'live' : 'mock';
 
   constructor(private readonly db: DbService) {}
+
+  /* ----------------------------- Réponse en une fois ----------------------------- */
 
   async ask(question: string, scope: string): Promise<RagAnswer> {
     if (this.mode === 'live') {
@@ -53,7 +86,7 @@ export class RagClientService {
         const res = await fetch(`${this.aiUrl}/ask`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question, scope }),
+          body: JSON.stringify(this.askBody(question, scope, [], false)),
           signal: AbortSignal.timeout(60_000),
         });
         if (res.ok) return { ...((await res.json()) as Omit<RagAnswer, 'mode'>), mode: 'live' };
@@ -65,6 +98,66 @@ export class RagClientService {
     return this.mockAnswer(question, scope);
   }
 
+  /* ------------------------------ Réponse en flux ------------------------------- */
+
+  /**
+   * Diffuse la réponse sous forme d'événements (`status`, `sources`, `token`, `done`).
+   * La journalisation et l'enregistrement restent à la charge de l'appelant.
+   */
+  async *askStream(question: string, scope: string, history: ChatTurn[] = [], signal?: AbortSignal): AsyncGenerator<RagEvent> {
+    const started = Date.now();
+
+    yield { event: 'status', data: { phase: 'searching', label: 'Recherche dans vos cours…', mode: this.mode } };
+    const sources = this.retrieve(question, scope);
+    yield { event: 'sources', data: { sources, mode: this.mode } };
+
+    if (this.mode !== 'live') {
+      yield* this.mockStream(question, scope, started, signal);
+      return;
+    }
+
+    let received = false;
+
+    try {
+      const res = await fetch(`${this.aiUrl}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify(this.askBody(question, scope, history, true)),
+        signal,
+      });
+
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+      for await (const message of readSse(res.body)) {
+        if (signal?.aborted) return;
+        if (!UPSTREAM_EVENTS.has(message.event)) continue;
+
+        const data = JSON.parse(message.data) as unknown;
+        if (message.event === 'token') received = true;
+        yield { event: message.event, data } as RagEvent;
+      }
+
+      if (!received) throw new Error('le service IA a renvoyé une réponse vide');
+    } catch (err) {
+      if (signal?.aborted) return;
+
+      const reason = err instanceof Error ? err.message : String(err);
+
+      if (!received) {
+        this.logger.warn(`Service IA indisponible (${reason}), repli sur le mode mock`);
+        yield {
+          event: 'status',
+          data: { phase: 'writing', label: 'Service IA indisponible — recherche locale.', mode: 'mock' },
+        };
+        yield* this.mockStream(question, scope, started, signal);
+        return;
+      }
+
+      this.logger.warn(`Flux du service IA interrompu (${reason})`);
+      yield { event: 'done', data: { mode: 'live', usedMs: Date.now() - started, note: 'Génération interrompue.' } };
+    }
+  }
+
   async isAiServiceUp(): Promise<boolean> {
     try {
       const res = await fetch(`${this.aiUrl}/health`, { signal: AbortSignal.timeout(1500) });
@@ -73,6 +166,8 @@ export class RagClientService {
       return false;
     }
   }
+
+  /* --------------------------------- Recherche ---------------------------------- */
 
   /** Classe les passages par score BM25 simplifié. scope = 'all', un nom de matière ou un id de document. */
   search(question: string, scope = 'all', limit = 3) {
@@ -105,6 +200,46 @@ export class RagClientService {
       .filter(r => r.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);
+  }
+
+  /** Les mêmes passages, au format citation utilisé par le site. */
+  retrieve(question: string, scope: string): Citation[] {
+    return this.search(question, scope, PASSAGE_LIMIT).map(h => ({
+      documentId: h.document.id,
+      documentName: h.document.title,
+      pageNumber: h.passage.page,
+      highlightedText: h.passage.text,
+    }));
+  }
+
+  /* ---------------------------------- Interne ----------------------------------- */
+
+  private askBody(question: string, scope: string, history: ChatTurn[], stream: boolean): RagAskBody {
+    return {
+      question,
+      scope,
+      passages: this.retrieve(question, scope).map(c => ({
+        documentId: c.documentId,
+        documentName: c.documentName,
+        pageNumber: c.pageNumber,
+        text: c.highlightedText,
+      })),
+      history,
+      stream,
+    };
+  }
+
+  /** Repli local : réponse extractive, diffusée mot à mot sur le même contrat. */
+  private async *mockStream(question: string, scope: string, started: number, signal?: AbortSignal): AsyncGenerator<RagEvent> {
+    yield { event: 'status', data: { phase: 'writing', label: 'Rédaction de la réponse…', mode: 'mock' } };
+
+    const answer = this.mockAnswer(question, scope);
+    for (const text of chunkWords(answer.content, 4)) {
+      if (signal?.aborted) return;
+      yield { event: 'token', data: { text } };
+    }
+
+    yield { event: 'done', data: { mode: 'mock', usedMs: Date.now() - started } };
   }
 
   private mockAnswer(question: string, scope: string): RagAnswer {

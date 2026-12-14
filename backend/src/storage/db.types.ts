@@ -52,6 +52,10 @@ export interface MessageRecord {
   content: string;
   sources?: Citation[];
   timestamp: string;
+  /* 'live' = service IA, 'mock' = recherche locale ; absent pour les anciens messages */
+  mode?: 'live' | 'mock';
+  /* Vrai si l'utilisateur a arrêté la génération avant la fin */
+  interrupted?: boolean;
 }
 
 export interface ConversationRecord {
