@@ -1,6 +1,7 @@
 import { chunk, decodeText, joinPassages, scannedNote } from '../src/modules/documents/documents.service';
 import { masteryStatus } from '../src/modules/progress/progress.service';
 import { sm2 } from '../src/modules/study/sm2';
+import { glossary } from '../src/rag-client/glossary';
 import { tokenize } from '../src/rag-client/rag-client.service';
 
 describe('sm2', () => {
@@ -74,5 +75,26 @@ describe('joinPassages', () => {
       'Le laser émet une onde cohérente. Elle est directive.\n\nAutre bloc.',
     );
     expect(joinPassages([])).toBe('');
+  });
+});
+
+describe('glossary', () => {
+  it('relève les sigles définis par le cours, dans les deux sens', () => {
+    expect(
+      glossary([
+        'Cette marge est appelée fonds de roulement (FR). Le besoin en fonds de roulement (BFR) en dépend.',
+        'Estimateur BLUE (Best Linear Unbiased Estimator). Le Chiffre d’Affaires Hors Taxes (CAHT).',
+        'Plus loin, FR (facteur de réduction).',
+      ]),
+    ).toEqual({
+      FR: 'fonds de roulement',
+      BFR: 'besoin en fonds de roulement',
+      BLUE: 'Best Linear Unbiased Estimator',
+      CAHT: 'Chiffre d’Affaires Hors Taxes',
+    });
+  });
+
+  it('ignore une parenthèse qui ne définit rien', () => {
+    expect(glossary(['Les passifs courants (PCE) et les actifs (voir AC).', 'En Europe (UE), la bande (GSM) suffit.'])).toEqual({});
   });
 });

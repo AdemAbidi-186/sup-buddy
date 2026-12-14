@@ -58,11 +58,13 @@
       position: fixed;
       inset: 0 auto 0 0;
       z-index: 200;
+      /* Fermé : ni ombre au bord de l'écran, ni liens atteignables au clavier */
+      visibility: hidden;
       transform: translateX(-100%);
-      transition: transform 0.3s var(--ease-out);
+      transition: transform 0.3s var(--ease-out), visibility 0.3s;
       box-shadow: 8px 0 30px rgba(0, 0, 0, 0.25);
 
-      &.open { transform: none; }
+      &.open { visibility: visible; transform: none; }
     }
 
     .main-wrapper {

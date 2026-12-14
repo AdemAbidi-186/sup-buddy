@@ -25,6 +25,17 @@ uvicorn app.main:app --reload --port 8000
 Le flux SSE utilise les mêmes événements que l'API NestJS : `status`, `sources`,
 `token`, `done`, `error`.
 
+## Réponse à une question
+
+1. Une question de suivi (« quels sont ses avantages ? ») est d'abord réécrite pour se comprendre seule.
+2. Les passages sont reclassés par similarité (`bge-m3`) et les `MAX_PASSAGES` meilleurs donnés au modèle.
+3. Si aucun n'aide à répondre, le modèle écrit `HORS_COURS` : l'étudiant reçoit un message clair, sans source.
+   Un seuil de similarité ne suffit pas : « la photosynthèse » ressemble plus aux cours d'optique (0,55) que
+   « la borne de Cramér-Rao » à son propre cours (0,50).
+4. Une fois la réponse écrite, seules les pages qu'elle cite restent affichées comme sources.
+
+La qualité se mesure avec [evaluation/](../evaluation/README.md).
+
 ## Génération d'exercices
 
 Le modèle rédige par lots de 5 à partir de 6 passages. Un élément n'est renvoyé que si :
@@ -52,8 +63,7 @@ Les modèles s'installent avec `ollama pull qwen3.5:9b` et `ollama pull bge-m3`.
 | `NUM_CTX` | `4096` | Taille du contexte envoyé au modèle |
 | `KEEP_ALIVE` | `30m` | Durée pendant laquelle Ollama garde les modèles chargés |
 
-Si Ollama est absent, le service répond quand même : il reclasse les passages et
-renvoie une réponse extractive, avec `mode: "mock"`.
+Si Ollama est absent, `POST /ask` répond 503 et l'API NestJS prend le relais avec sa recherche locale.
 
 ## Vérifier
 

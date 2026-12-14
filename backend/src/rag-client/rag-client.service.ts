@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DbService } from '../storage/db.service';
 import { Citation } from '../storage/db.types';
+import { glossary } from './glossary';
 import { ChatTurn, RagAskBody, RagEvent, RagMode } from './rag-events';
 import { readSse } from './sse';
 
@@ -44,10 +45,11 @@ export interface RagAnswer {
   mode: RagMode;
 }
 
-/* Passages affichés comme sources tant que le service IA ne les a pas reclassés */
-const PASSAGE_LIMIT = 4;
 /* Candidats envoyés au service IA : il en faut plus que MAX_PASSAGES pour que le reclassement puisse trier */
 const RERANK_CANDIDATES = 20;
+
+/* Sans modèle pour juger, un passage ne répond que s'il contient l'essentiel de la question (mots rares surtout) */
+const MIN_COVERAGE = 0.35;
 
 /* Un cours de 25 Mo se lit en quelques secondes ; au-delà, le service est bloqué */
 const EXTRACT_TIMEOUT_MS = 120_000;
@@ -65,7 +67,8 @@ const STOP_WORDS = new Set(
     'comment pourquoi quand dont dans sur sous pour par avec sans entre vers selon apres avant chez ' +
     'ce cet cette ces se sa son ses leur leurs on il elle ils elles je tu nous vous me te moi lui eux y ne pas plus ' +
     'mais donc car alors ainsi aussi tres bien tout tous toute toutes peut faut faire fait avoir cela ca ' +
-    'difference differences definition definir expliquer explique donner donne calculer calcule dire dit cours'
+    'difference differences definition definir expliquer explique donner donne calculer calcule dire dit cours ' +
+    'fonctionne fonctionnent sert servent signifie'
   ).split(' '),
 );
 
@@ -149,8 +152,6 @@ export class RagClientService {
     const started = Date.now();
 
     yield { event: 'status', data: { phase: 'searching', label: 'Recherche dans vos cours…', mode: this.mode } };
-    const sources = this.retrieve(question, scope);
-    yield { event: 'sources', data: { sources, mode: this.mode } };
 
     if (this.mode !== 'live') {
       yield* this.mockStream(question, scope, started, signal);
@@ -272,51 +273,61 @@ export class RagClientService {
 
     const tokenized = pool.map(p => tokenize(p.text));
     const avgLen = tokenized.reduce((n, t) => n + t.length, 0) / tokenized.length;
-    const df = new Map(terms.map(t => [t, tokenized.filter(tok => tok.includes(t)).length]));
+    const idf = new Map(
+      terms.map(t => {
+        const df = tokenized.filter(tok => tok.includes(t)).length;
+        return [t, Math.log(1 + (pool.length - df + 0.5) / (df + 0.5))];
+      }),
+    );
+    const totalIdf = [...idf.values()].reduce((sum, v) => sum + v, 0);
     const k1 = 1.4;
     const b = 0.75;
 
     return pool
       .map((passage, i) => {
         const tokens = tokenized[i];
-        const score = terms.reduce((sum, term) => {
+        let score = 0;
+        let covered = 0;
+        for (const term of terms) {
           const tf = tokens.filter(t => t === term).length;
-          if (!tf) return sum;
-          const idf = Math.log(1 + (pool.length - df.get(term)! + 0.5) / (df.get(term)! + 0.5));
-          return sum + (idf * tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * tokens.length) / avgLen));
-        }, 0);
-        return { passage, document: docs.get(passage.documentId)!, score };
+          if (!tf) continue;
+          covered += idf.get(term)!;
+          score += (idf.get(term)! * tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * tokens.length) / avgLen));
+        }
+        /* coverage : part de la question présente dans le passage, chaque mot comptant selon sa rareté */
+        return { passage, document: docs.get(passage.documentId)!, score, coverage: covered / totalIdf };
       })
       .filter(r => r.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);
   }
 
-  /** Les mêmes passages, au format citation utilisé par le site. */
-  retrieve(question: string, scope: string, limit = PASSAGE_LIMIT): Citation[] {
-    return this.search(question, scope, limit).map(h => ({
+  /**
+   * Candidats envoyés au service IA. Une question de suivi (« et ses avantages ? ») ne dit pas de quoi elle parle :
+   * la moitié des passages vient alors des questions précédentes, et le service IA fait le tri.
+   */
+  private candidates(question: string, scope: string, history: ChatTurn[]): SourcePassage[] {
+    const asked = history.filter(t => t.role === 'user').map(t => t.content);
+    const half = RERANK_CANDIDATES / 2;
+    const hits = asked.length
+      ? [...this.search(question, scope, half), ...this.search([...asked, question].join(' '), scope, half)]
+      : this.search(question, scope, RERANK_CANDIDATES);
+    return [...new Map(hits.map(h => [h.passage, h])).values()].map(h => ({
       documentId: h.document.id,
       documentName: h.document.title,
       pageNumber: h.passage.page,
-      highlightedText: h.passage.text,
+      text: h.passage.text,
     }));
   }
 
   /* ---------------------------------- Interne ----------------------------------- */
 
   private askBody(question: string, scope: string, history: ChatTurn[], stream: boolean): RagAskBody {
-    return {
-      question,
-      scope,
-      passages: this.retrieve(question, scope, RERANK_CANDIDATES).map(c => ({
-        documentId: c.documentId,
-        documentName: c.documentName,
-        pageNumber: c.pageNumber,
-        text: c.highlightedText,
-      })),
-      history,
-      stream,
-    };
+    const passages = this.candidates(question, scope, history);
+    const courses = [...new Set(passages.map(p => p.documentId))];
+    const textOf = (id: string) => this.db.data.passages.filter(p => p.documentId === id).map(p => p.text);
+    const acronyms = Object.fromEntries(courses.map(id => [id, glossary(textOf(id))]));
+    return { question, scope, passages, acronyms, history, stream };
   }
 
   /** Repli local : réponse extractive, diffusée mot à mot sur le même contrat. */
@@ -324,6 +335,7 @@ export class RagClientService {
     yield { event: 'status', data: { phase: 'writing', label: 'Rédaction de la réponse…', mode: 'mock' } };
 
     const answer = this.mockAnswer(question, scope);
+    yield { event: 'sources', data: { sources: answer.sources, mode: 'mock' } };
     for (const text of chunkWords(answer.content, 4)) {
       if (signal?.aborted) return;
       yield { event: 'token', data: { text } };
@@ -333,7 +345,7 @@ export class RagClientService {
   }
 
   private mockAnswer(question: string, scope: string): RagAnswer {
-    const hits = this.search(question, scope, 2);
+    const hits = this.search(question, scope, 2).filter(h => h.coverage >= MIN_COVERAGE);
     if (!hits.length) {
       return {
         content:

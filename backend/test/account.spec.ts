@@ -52,6 +52,29 @@ describe('profil et visionneuse', () => {
     await http().post('/api/auth/login').send({ email: 'sana@supcom.tn', password: 'nouveau123' }).expect(200);
   });
 
+  it('bloque après cinq mauvais mots de passe, sans gêner les autres comptes', async () => {
+    await register('bloquee@supcom.tn');
+    const attempt = (password: string, email = 'bloquee@supcom.tn') => http().post('/api/auth/login').send({ email, password });
+
+    /* Une réussite remet le compteur à zéro */
+    for (let i = 0; i < 4; i++) await attempt('faux').expect(401);
+    await attempt('motdepasse1').expect(200);
+
+    const together = await Promise.all(Array.from({ length: 7 }, () => attempt('faux')));
+    expect(together.filter(r => r.status === 401)).toHaveLength(5);
+    const blocked = await attempt('motdepasse1', 'Bloquee@supcom.tn').expect(429);
+    expect(blocked.body.message).toBe("Trop d'essais. Réessayez dans 15 minutes.");
+
+    await attempt('demo1234', 'demo@supbuddy.tn').expect(200);
+  });
+
+  it('limite aussi les essais du mot de passe actuel', async () => {
+    const auth = await register('curieuse@supcom.tn');
+    const remove = (password: string) => http().delete('/api/auth/account').set(auth).send({ password });
+    for (let i = 0; i < 5; i++) await remove('faux').expect(400);
+    await remove('motdepasse1').expect(429);
+  });
+
   it('supprime un compte avec son mot de passe, et son jeton ne vaut plus rien', async () => {
     const auth = await register('partante@supcom.tn');
     await http().delete('/api/auth/account').set(auth).send({ password: 'faux' }).expect(400);

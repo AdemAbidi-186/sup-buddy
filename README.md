@@ -7,8 +7,11 @@ répétition espacée et des examens blancs.
 Sup'Buddy est la version web d'**ASK**, notre application de bureau (Python / Tkinter) de RAG local.
 Les matières, les cours et les fonctionnalités de démonstration reprennent ceux d'ASK.
 
-> Projet Web — Objectif 4 : finalisation du frontend et optimisation du site
-> (voir [Finalisation et optimisation](#finalisation-et-optimisation-objectif-4)).
+![Réponse de l'assistant avec sa formule et sa source](docs/rapport-final/captures/05-suivi.png)
+
+> Projet Web, Sup'Com 2026 — ABIDI Adem et CHAKCHOUK Mohamed.
+> [Rapport final (PDF)](docs/rapport-final/Groupe5_Projet_Web_Rapport_Final.pdf) ·
+> [Déroulé de la démonstration](docs/rapport-final/deroule-demo.md) · [Captures](docs/rapport-final/captures/)
 
 ---
 
@@ -23,7 +26,16 @@ npm run api          # terminal 1 : API NestJS sur http://localhost:3000/api
 npm start            # terminal 2 : site Angular sur http://localhost:4200
 ```
 
-Sous Windows, `scripts\start-dev.ps1` ouvre les deux terminaux d'un coup.
+Sous Windows, un script ouvre les deux terminaux d'un coup :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-dev.ps1
+```
+
+**Avec l'IA** : installer [Ollama](https://ollama.com) et le service IA (`ai-service/README.md`), télécharger les modèles
+(`ollama pull qwen3.5:9b` et `ollama pull bge-m3`, 8 Go de mémoire graphique conseillés), puis ajouter `-WithAi` à la commande.
+La première réponse prend une vingtaine de secondes, le temps de charger le modèle.
+
 En développement, Angular relaie `/api` vers le port 3000 (`proxy.conf.json`).
 
 **Comptes de démonstration** (créés au premier démarrage de l'API) :
@@ -68,8 +80,9 @@ Navigateur ──► Angular ──/api──► NestJS ──rag-client──�
 ```
 
 L'API NestJS reste la seule à connaître les documents : `rag-client` retrouve les passages
-(et les affiche comme sources), puis les transmet à `ai-service`, qui les reclasse avec
-`bge-m3`, rédige avec le modèle et diffuse les mots au fil de l'eau (SSE).
+et les transmet à `ai-service`, qui les reclasse avec `bge-m3`, rédige avec le modèle et
+diffuse les mots au fil de l'eau (SSE). Seules les pages citées par la réponse sont affichées
+comme sources ; une question hors des cours reçoit un refus clair, sans source.
 `RAG_MODE=live` (avec `AI_SERVICE_URL`) active le modèle ; par défaut, tout fonctionne sans
 IA grâce à des réponses extractives. Si le service tombe avant le premier mot, `rag-client`
 bascule sur ce repli ; s'il tombe en cours de rédaction, la réponse partielle est conservée.
@@ -158,8 +171,9 @@ backend/src/                  API NestJS
   storage/                    base JSON et données de démonstration
   common/                     guard JWT et rôles, décorateurs
 backend/test/                 tests unitaires et tests d'API
+evaluation/                   questions de référence et mesure des réponses de l'assistant
 ai-service/                   service IA (FastAPI) : lecture des cours, reclassement, rédaction
-docs/                         livrables des objectifs 1 et 2
+docs/                         livrables : objectifs 1 et 2, rapport final, captures, déroulé de la démonstration
 prototypes/                   maquettes HTML de l'objectif 2
 ```
 
@@ -167,7 +181,7 @@ prototypes/                   maquettes HTML de l'objectif 2
 
 | Méthode et route | Accès | Rôle |
 |---|---|---|
-| `POST /auth/register`, `POST /auth/login` | public | inscription, connexion (JWT) |
+| `POST /auth/register`, `POST /auth/login` | public | inscription, connexion (JWT ; 5 essais ratés par quart d'heure) |
 | `GET, PATCH /users/me` | connecté | profil |
 | `POST /auth/password` · `DELETE /auth/account` | connecté | mot de passe, suppression du compte |
 | `GET /subjects` · `POST, DELETE /subjects/:id` | public · admin | matières |
@@ -189,18 +203,22 @@ prototypes/                   maquettes HTML de l'objectif 2
 
 ## Tests
 
-- **API** (`backend/test`, 45 tests) : algorithme SM-2, découpage et classement de la recherche,
+- **API** (`backend/test`, 53 tests) : algorithme SM-2, découpage et classement de la recherche,
   inscription et connexion, protection des routes et des rôles, isolement des conversations entre utilisateurs,
   QCM qui ne divulgue pas la réponse, formulaire de contact, import de cours, génération d'exercices, réponses en flux,
-  mot de passe et suppression de compte, pages et fichiers des cours.
-- **Service IA** (`ai-service/tests`, 43 tests) : lecture des PDF, DOCX et PPTX, pages scannées, accents et lettres
-  grecques, découpage en passages, contrôles des questions générées (forme, doublons, formules, relecture).
+  mot de passe et suppression de compte, limite des essais de connexion, pages et fichiers des cours.
+- **Service IA** (`ai-service/tests`, 57 tests) : lecture des PDF, DOCX et PPTX, pages scannées, accents et lettres
+  grecques, découpage en passages, contrôles des questions générées (forme, doublons, formules, relecture),
+  refus hors cours, sources citées, questions de suivi.
 - **Site** (`src/app/**/*.spec.ts`, 55 tests) : session et intercepteur JWT (dont l'expiration),
   gardes de navigation, messages d'erreur de l'API, suivi d'une génération, formules et mise en forme,
   surlignage du passage cité, formulaire du profil.
+- **Qualité des réponses** ([evaluation/](evaluation/README.md)) : 30 questions posées au vrai modèle sur six cours réels,
+  dont 8 hors sujet, 3 enchaînements et un exercice.
 
 ## Limites connues
 
+- 21 des 22 questions de référence sur le cours sont réussies ; l'échec connu est décrit dans [evaluation/](evaluation/README.md).
 - Les exercices générés sont relus par le modèle, pas par un enseignant : une erreur reste possible, d'où la page source
   et le bouton de retrait. Compter environ une minute pour 5 questions sur un PC portable avec carte graphique.
 - La génération demande le service IA et Ollama ; sans eux, les questions déjà enregistrées restent disponibles.

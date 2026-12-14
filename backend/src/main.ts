@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 
 /* Variables d'environnement : backend/.env puis .env à la racine du dépôt (facultatifs) */
@@ -15,7 +16,9 @@ for (const file of ['.env', join('..', '.env')]) {
 async function bootstrap() {
   /* Import après le chargement de .env : les modules lisent process.env à l'import */
   const { AppModule } = await import('./app.module');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  /* Adresse réelle du visiteur quand un proxy local relaie l'API (limite des essais de connexion) */
+  app.set('trust proxy', 'loopback');
   app.setGlobalPrefix('api');
   app.enableCors({ origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:4200' });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));

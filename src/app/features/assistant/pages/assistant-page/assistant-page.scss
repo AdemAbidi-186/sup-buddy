@@ -250,10 +250,11 @@ app-source-drawer { display: contents; }
     padding: 1rem;
     background: var(--paper);
     box-shadow: 8px 0 30px rgba(0, 0, 0, 0.2);
+    visibility: hidden;
     transform: translateX(-105%);
-    transition: transform 0.3s var(--ease-out);
+    transition: transform 0.3s var(--ease-out), visibility 0.3s;
 
-    &.open { transform: none; }
+    &.open { visibility: visible; transform: none; }
   }
 
   .chat-header .history-toggle { display: inline-flex; }

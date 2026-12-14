@@ -5,9 +5,17 @@ param([switch]$WithAi)
 $root = Split-Path -Parent $PSScriptRoot
 $ragMode = if ($WithAi) { 'live' } else { 'mock' }
 
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:RAG_MODE='$ragMode'; cd '$root\backend'; npm run start:dev"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; npm start"
+# Bypass : sans lui, un Windows non configuré refuse npm.ps1
+function Start-Window([string]$command) {
+  Start-Process powershell -ArgumentList '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', $command
+}
 
 if ($WithAi) {
-  Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\ai-service'; .venv\Scripts\activate; uvicorn app.main:app --reload --port 8000"
+  if (-not (Test-Path "$root\ai-service\.venv\Scripts\python.exe")) {
+    Write-Error "Service IA absent : voir ai-service\README.md."
+    exit 1
+  }
+  Start-Window "cd '$root\ai-service'; .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000"
 }
+Start-Window "`$env:RAG_MODE='$ragMode'; cd '$root\backend'; npm run start:dev"
+Start-Window "cd '$root'; npm start"

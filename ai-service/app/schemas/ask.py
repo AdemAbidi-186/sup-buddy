@@ -26,6 +26,8 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     scope: str = "all"
     passages: list[Passage] = Field(default_factory=list)
+    # Par cours (documentId) : sigle → signification, relevées par l'API dans tout le cours
+    acronyms: dict[str, dict[str, str]] = Field(default_factory=dict)
     history: list[ChatTurn] = Field(default_factory=list)
     # true : flux SSE ; false : réponse JSON d'un seul bloc
     stream: bool = True

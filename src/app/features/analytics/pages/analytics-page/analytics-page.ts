@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import { heroAcademicCap, heroCheckBadge, heroClock, heroFire } from '@ng-icons/heroicons/outline';
@@ -8,7 +9,7 @@ import { ConceptMap } from '../../components/concept-map/concept-map';
 @Component({
   selector: 'app-analytics-page',
   standalone: true,
-  imports: [NgIconComponent, ConceptMap],
+  imports: [ConceptMap, DecimalPipe, NgIconComponent],
   providers: [provideIcons({ heroAcademicCap, heroClock, heroFire, heroCheckBadge })],
   template: `
     <header class="page-header">
@@ -37,7 +38,7 @@ import { ConceptMap } from '../../components/concept-map/concept-map';
         </div>
         <div class="stat">
           <ng-icon name="heroClock" class="icon" />
-          <span class="value">{{ s.studyTimeHours }} h</span>
+          <span class="value">{{ s.studyTimeHours | number }} h</span>
           <span class="label">d'étude sur 30 jours</span>
         </div>
       </section>

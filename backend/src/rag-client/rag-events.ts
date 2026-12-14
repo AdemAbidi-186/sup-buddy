@@ -33,6 +33,8 @@ export interface RagAskBody {
   question: string;
   scope: string;
   passages: Array<{ documentId: string; documentName: string; pageNumber: number; text: string }>;
+  /* Par cours (documentId) : sigle → signification */
+  acronyms: Record<string, Record<string, string>>;
   history: ChatTurn[];
   stream: boolean;
 }

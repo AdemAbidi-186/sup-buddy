@@ -1,0 +1,45 @@
+{
+  "courses": {
+    "opto": { "file": "Partie_2_Optoelectronique.pdf", "subject": "Optique & optoélectronique" },
+    "data": { "file": "S3_S4_Prepare_Data.pdf", "subject": "Ingénierie des données" },
+    "stat": { "file": "Cours_Inférence_Mme_Fatma_Abdelkefi.pdf", "subject": "Ingénierie des données" },
+    "umts": { "file": "4-UMTS (ayedi).pdf", "subject": "Réseaux cellulaires" },
+    "cell": { "file": "1-chp1_Houda.pdf", "subject": "Réseaux cellulaires" },
+    "fin": { "file": "Chapitre 1 - Analyse de léquilibre financier.pdf", "subject": "Finance d’entreprise" }
+  },
+  "questions": [
+    { "ask": "Qu'est-ce que la responsivité d'une photodiode ?", "course": "opto", "pages": [19], "expect": "photocourant|puissance" },
+    { "ask": "Comment fonctionne l'ionisation par impact dans une APD ?", "course": "opto", "pages": [34, 35, 36], "expect": "paires?|électrons?" },
+    { "ask": "Quelle est la formule du facteur de multiplication d'avalanche ?", "course": "opto", "pages": [37, 38], "expect": "V_|\\\\frac" },
+    { "ask": "Quels sont les avantages et inconvénients d'une homojonction ?", "course": "opto", "pages": [15, 49], "expect": "simple|économique" },
+    { "ask": "Qu'est-ce qui limite la rapidité d'une photodiode ?", "course": "opto", "pages": [28, 29, 30, 31], "expect": "transit|RC" },
+    { "ask": "Comment traiter les valeurs manquantes dans un jeu de données ?", "course": "data", "pages": [8, 9, 10, 11, 12, 13], "expect": "moyenne|supprim|fréquent|ignor" },
+    { "ask": "C'est quoi le binning ?", "course": "data", "pages": [18, 26], "expect": "intervalle" },
+    { "ask": "Que faire quand une classe est beaucoup plus rare que l'autre ?", "course": "data", "pages": [29, 30, 31], "expect": "échantillon" },
+    { "ask": "Quand un estimateur est-il sans biais ?", "course": "stat", "pages": [13, 14, 15, 16, 37, 38], "expect": "espérance|E[\\[(]|E_" },
+    { "ask": "À quoi sert la borne de Cramér-Rao ?", "course": "stat", "pages": [38, 39, 45, 46, 47], "expect": "variance" },
+    { "ask": "Comment juger la qualité d'une régression linéaire ?", "course": "stat", "pages": [35, 36], "expect": "R\\^?\\{?2|détermination" },
+    { "ask": "Quel est le débit chip en UMTS ?", "course": "umts", "pages": [18, 45], "expect": "3[.,]84" },
+    { "ask": "À quoi servent les codes OVSF ?", "course": "umts", "pages": [50, 51, 52, 53, 59], "expect": "canal|utilisateur|orthogon" },
+    { "ask": "Comment fonctionne le récepteur Rake ?", "course": "umts", "pages": [48, 49], "expect": "trajet" },
+    { "ask": "Pourquoi choisit-on des cellules hexagonales ?", "course": "cell", "pages": [21], "expect": "cercle|recouvr|moins de" },
+    { "ask": "Qu'est-ce que l'écart duplex ?", "course": "cell", "pages": [16, 17, 18], "expect": "montant" },
+    { "ask": "Comment calcule-t-on le besoin en fonds de roulement ?", "course": "fin", "pages": [5, 6, 11], "expect": "ACE|cyclique" },
+    { "ask": "Que signifie une trésorerie nette négative ?", "course": "fin", "pages": [9, 10], "expect": "FR|banc|fonds de roulement", "wrong": "financement permanent|financement de long terme|trésorerie fr" },
+
+    { "ask": "Exercice : une photodiode a une capacité de jonction de 4 pF et une résistance de charge de 50 ohms. Calculer sa constante de temps RC.", "course": "opto", "pages": [30], "expect": "200|0[.,]2" },
+
+    { "ask": "Qu'est-ce que le fonds de roulement ?", "then": "Et que se passe-t-il s'il est négatif ?", "course": "fin", "pages": [5, 7], "expect": "difficult|déséquilibre|insuffisan|risque", "wrong": "AC *(>|\\\\gt?\\b) *PC|KP *(>|\\\\gt?\\b) *ANC|capitaux permanents[^.]{0,8}\\(\\$?PC|financement permanent|trésorerie fr" },
+    { "ask": "Qu'est-ce qu'une photodiode PIN ?", "then": "Quels sont ses avantages ?", "course": "opto", "pages": [26, 27, 28, 31, 32, 33], "expect": "capacité|champ|réponse|rapid|absor" },
+    { "ask": "Qu'est-ce qu'une photodiode PIN ?", "then": "C'est quoi le binning ?", "course": "data", "pages": [18, 26], "expect": "intervalle" },
+
+    { "ask": "Quelle est la capitale de l'Australie ?", "offTopic": true },
+    { "ask": "Donne-moi une recette de couscous au poisson.", "offTopic": true },
+    { "ask": "Qui a gagné la Coupe du monde de football en 2018 ?", "offTopic": true },
+    { "ask": "Comment fonctionne la photosynthèse ?", "offTopic": true },
+    { "ask": "Comment faire une jointure entre deux tables en SQL ?", "offTopic": true },
+    { "ask": "Explique l'algorithme k-means.", "offTopic": true },
+    { "ask": "Énonce le théorème d'échantillonnage de Nyquist-Shannon.", "offTopic": true },
+    { "ask": "Bonjour, comment vas-tu ?", "offTopic": true }
+  ]
+}

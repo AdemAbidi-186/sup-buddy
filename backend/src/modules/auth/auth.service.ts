@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { compare, hash } from 'bcryptjs';
 import { UserRecord } from '../../storage/db.types';
 import { UsersService } from '../users/users.service';
+import { AttemptLimiter } from './attempt-limiter';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './auth.dto';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class AuthService {
   constructor(
     private readonly users: UsersService,
     private readonly jwt: JwtService,
+    private readonly limiter: AttemptLimiter,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -18,12 +20,16 @@ export class AuthService {
     return this.session(user);
   }
 
-  async login(dto: LoginDto) {
+  /* Essais comptés par compte et par adresse : un inconnu ne peut pas bloquer le compte d'un autre depuis chez lui */
+  async login(dto: LoginDto, ip: string) {
+    const key = `${dto.email.trim().toLowerCase()}|${ip}`;
+    this.limiter.take(key);
     const user = this.users.findByEmail(dto.email);
     /* Même message dans les deux cas pour ne pas révéler les comptes existants */
     if (!user || !(await compare(dto.password, user.passwordHash))) {
       throw new UnauthorizedException('E-mail ou mot de passe incorrect');
     }
+    this.limiter.clear(key);
     this.users.touch(user.id);
     return this.session(user);
   }
@@ -46,7 +52,9 @@ export class AuthService {
   /* 400 et non 401 : le site prendrait un 401 pour une session expirée et déconnecterait */
   private async checkPassword(userId: string, password: string) {
     const user = this.users.get(userId);
+    this.limiter.take(userId);
     if (!(await compare(password, user.passwordHash))) throw new BadRequestException('Mot de passe actuel incorrect');
+    this.limiter.clear(userId);
     return user;
   }
 
