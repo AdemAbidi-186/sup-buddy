@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app import llm, web
 from app.api.routes import ask as route
 from app.generation.answer import NOT_FOUND_MESSAGE
-from app.generation.prompts import OUTSIDE_LEAD, PYTHON_RULES
+from app.generation.prompts import OUTSIDE_LEAD, PYTHON_RULES, WEB_RULE
 from app.main import app
 
 client = TestClient(app)
@@ -164,3 +164,60 @@ def test_wikipedia_articles_keep_the_search_order():
         web.WebResult("Canberra", "https://fr.wikipedia.org/wiki/Canberra", "Canberra est la capitale de l'Australie."),
         web.WebResult("Capitale", "https://fr.wikipedia.org/wiki/Capitale", "Une capitale est une ville où siègent les pouvoirs."),
     ]
+
+
+@pytest.mark.parametrize("reply", [
+    [OUTSIDE_LEAD, "Canberra."],
+    ["*Vos cours ne traitent pas ", "cette question : voici une réponse hors cours.*\n\n", OUTSIDE_LEAD, "Canberra."],
+    ["Vos cours ne traitent pas cette question.\n", "Canberra."],
+])
+def test_the_announcement_is_never_repeated(model, reply):
+    model["replies"] = [["HORS_COURS"], reply]
+    text, _, _ = ask(options={"generalKnowledge": True})
+    assert text == OUTSIDE_LEAD + "Canberra."
+
+
+def test_the_announcement_is_not_shown_to_the_model_again(model):
+    model["replies"] = [["HORS_COURS"], ["Paris."]]
+    history = [
+        {"role": "user", "content": "Capitale de l'Australie ?"},
+        {"role": "assistant", "content": OUTSIDE_LEAD + "Canberra."},
+    ]
+    ask("Et celle de la France ?", history=history, options={"generalKnowledge": True, "rewriteFollowUps": False})
+    sent = model["calls"][1][0]
+    assert sent[2] == {"role": "assistant", "content": "Canberra."}
+
+
+def test_unrelated_articles_are_to_be_ignored():
+    assert "sans rapport : ignore-les" in WEB_RULE
+
+
+def test_articles_without_the_subject_are_dropped():
+    disney = web.WebResult("2017 chez Disney", "https://fr.wikipedia.org/wiki/2017_chez_Disney", "Événements de la Walt Disney Company.")
+    transistor = web.WebResult("Transistor à contact ponctuel", "https://fr.wikipedia.org/wiki/x", "Inventé aux Laboratoires Bell.")
+    assert web.relevant("search the web and tell me the latest news on NVIDIA", [disney]) == []
+    assert web.relevant("Qui a inventé le transistor ?", [disney, transistor]) == [transistor]
+    # Accents et majuscules n'empêchent pas la correspondance
+    assert web.relevant("Qu'est-ce que la DISPERSION chromatique ?", [web.WebResult("Dispersion chromatique", "u", "…")])
+
+
+def test_plot_blocks_are_explained_in_both_prompts(model):
+    model["replies"] = [["HORS_COURS"], ["Voici."]]
+    ask(options={"generalKnowledge": True})
+    course_system, outside_system = model["calls"][0][0][0]["content"], model["calls"][1][0][0]["content"]
+    assert "```plot" in course_system and "viennent des extraits" in course_system
+    assert "```plot" in outside_system and "viennent des extraits" not in outside_system
+
+
+def test_a_plot_block_does_not_hide_the_subject_from_the_rewrite():
+    from app.generation.prompts import build_rewrite
+    from app.schemas.ask import ChatTurn
+    answer = "```plot\npoints MAQ-8: " + ", ".join(["(2, 2)"] * 60) + "\ntitle: Constellation MAQ-8\n```\nVoici la constellation."
+    sent = build_rewrite("can you plot it?", [ChatTurn(role="user", content="La MAQ-8 ?"), ChatTurn(role="assistant", content=answer)])
+    assert "[graphique : Constellation MAQ-8]" in sent[1]["content"] and "points MAQ-8" not in sent[1]["content"]
+
+
+def test_a_question_naming_no_subject_keeps_no_article():
+    album = web.WebResult("The Plot in You", "https://fr.wikipedia.org/wiki/x", "Groupe de metalcore.")
+    assert web.relevant("can you plot it?", [album]) == []
+    assert web.relevant("trace-la", [album]) == []

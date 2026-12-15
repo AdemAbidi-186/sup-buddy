@@ -59,3 +59,10 @@ describe('blocs de code', () => {
     expect(isPython(code)).toBe(false);
   });
 });
+
+describe('blocs de graphique', () => {
+  it('reconnaît un bloc plot, complet ou en cours de rédaction', () => {
+    expect(parseBlocks('Voici :\n```plot\ny = x^2\n```')[1]).toEqual({ kind: 'code', lang: 'plot', text: 'y = x^2', closed: true });
+    expect(parseBlocks('```plot\ny = x')[0]).toMatchObject({ lang: 'plot', closed: false });
+  });
+});

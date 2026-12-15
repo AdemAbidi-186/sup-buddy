@@ -1,13 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import { Block, isPython, parseBlocks, parseInline } from '../../../core/rich-text';
+import { Plot } from '../plot/plot';
 import { Formula } from './formula';
 
 /* Texte avec formules, gras, listes et titres. `inline` : une seule phrase, sans blocs */
 @Component({
   selector: 'app-rich-text',
   standalone: true,
-  imports: [Formula, NgTemplateOutlet],
+  imports: [Formula, NgTemplateOutlet, Plot],
   template: `
     <ng-template #pieces let-list>
       @for (s of list; track $index) {
@@ -27,6 +28,10 @@ import { Formula } from './formula';
           <div class="math display" [appFormula]="b.text" [display]="true"></div>
         }
         @case ('code') {
+          @if (b.lang === 'plot') {
+            <!-- Graphique dessiné dans la page, une fois le bloc entier reçu -->
+            @if (b.closed) {<app-plot [source]="b.text" />} @else {<p class="plot-wait">Graphique en préparation…</p>}
+          } @else {
           <div class="code-block">
             @if (b.lang) {<span class="code-lang">{{ b.lang }}</span>}
             <pre><code [textContent]="b.text"></code></pre>
@@ -34,6 +39,7 @@ import { Formula } from './formula';
               <button type="button" class="btn-paper btn-sm run" (click)="run.emit(pythonIndex()[$index])">Exécuter…</button>
             }
           </div>
+          }
         }
         @case ('heading') {
           <p class="heading"><ng-container *ngTemplateOutlet="pieces; context: { $implicit: b.children }" /></p>
@@ -68,6 +74,7 @@ import { Formula } from './formula';
     .code-block pre code { padding: 0; background: none; font-size: 0.85rem; white-space: pre; }
     .code-lang { position: absolute; top: 0.3rem; right: 0.6rem; font-size: 0.72rem; color: var(--ink-soft); }
     .code-block .run { margin-top: 0.4rem; }
+    .plot-wait { color: var(--ink-soft); font-style: italic; }
     code { padding: 0.1rem 0.3rem; border-radius: var(--radius-sm); background: var(--surface-sunken); font-size: 0.9em; }
 
     /* Curseur de rédaction, à la suite du dernier mot */

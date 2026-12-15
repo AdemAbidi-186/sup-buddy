@@ -7,7 +7,7 @@ from typing import AsyncIterator, Sequence
 import httpx
 
 from app import llm
-from app.generation.prompts import NOT_FOUND, build_rewrite
+from app.generation.prompts import NOT_FOUND, REPEATED_LEAD, build_rewrite
 from app.schemas.ask import ChatTurn, Passage
 
 NOT_FOUND_MESSAGE = (
@@ -60,6 +60,29 @@ async def drafted(tokens: AsyncIterator[str]) -> AsyncIterator[str | None]:
             yield head
     if waiting and head.strip():
         yield head
+
+
+_LEAD_TEXT = "Vos cours ne traitent pas cette question"
+
+
+async def without_lead(tokens: AsyncIterator[str]) -> AsyncIterator[str]:
+    """Retire l'annonce « hors cours » si le modèle la réécrit : le service l'a déjà affichée.
+
+    Seules les premières lignes sont retenues, le temps de savoir s'il s'agit de l'annonce.
+    """
+    head = ""
+    async for token in tokens:
+        if head is None:
+            yield token
+            continue
+        head += token
+        # Le texte qui suit les annonces a commencé, et n'en est pas une autre
+        rest = REPEATED_LEAD.sub("", head.lstrip()).lstrip(" \t\n*")
+        if (rest and not _LEAD_TEXT.startswith(rest) and not rest.startswith(_LEAD_TEXT)) or len(head) > 600:
+            yield REPEATED_LEAD.sub("", head.lstrip())
+            head = None
+    if head:
+        yield REPEATED_LEAD.sub("", head.lstrip())
 
 
 def cited(text: str, passages: Sequence[Passage]) -> list[Passage]:

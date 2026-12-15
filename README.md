@@ -104,7 +104,7 @@ bascule sur ce repli ; s'il tombe en cours de rédaction, la réponse partielle 
 
 **Espace étudiant** (protégé par JWT)
 - **Tableau de bord** : cours indexés, cartes à réviser, taux de réussite, minutes d'étude des 7 derniers jours, notions à retravailler, activité récente.
-- **Assistant** : questions sur tous les cours, une matière ou un document ; réponse affichée au fil de la rédaction, bouton d'arrêt, badge indiquant le service IA ou la recherche locale, avec la raison quand le modèle n'a pas pu répondre (Ollama arrêté, clé refusée, quota épuisé) ; réponses citant document et page ; panneau affichant le passage cité ; formules LaTeX composées (KaTeX) ; historique des conversations, suppression, export Markdown.
+- **Assistant** : questions sur tous les cours, une matière ou un document ; réponse affichée au fil de la rédaction, bouton d'arrêt, badge indiquant le service IA ou la recherche locale, avec la raison quand le modèle n'a pas pu répondre (Ollama arrêté, clé refusée, quota épuisé) ; réponses citant document et page ; panneau affichant le passage cité ; formules LaTeX composées (KaTeX) ; graphiques tracés dans la page (courbes, surfaces 3D, constellations de points, curseurs), sans exécuter de code ; historique des conversations, suppression, export Markdown.
   Comme dans ASK : réponse immédiate aux salutations ; hors des cours, réponse de culture générale ou d'après Wikipédia (articles cités et cliquables, badge « Hors cours »), « /web question » pour chercher directement sur Wikipédia ; **image jointe** à la question (bouton, coller ou glisser : énoncé photographié, figure, courbe) ; blocs de code affichés tels quels.
   Pour un administrateur, si l'administration le permet : **exécution du code Python** proposé par l'assistant, après relecture du code complet et accord à chaque fois, avec sa sortie et ses figures, et une version corrigée proposée en cas d'erreur.
 - **Mes cours** : import par glisser-déposer (PDF, TXT, MD, DOCX, PPTX ; 25 Mo max), indexation suivie en direct, filtres par titre et par matière ; les cours deviennent interrogeables avec leurs vraies pages (numéro de diapositive pour un PPTX) ; en cas d'échec, la raison est affichée et la lecture peut être relancée. Les pages scannées ou manuscrites sont lues ensuite par le modèle, une par une, avec leur avancement.
@@ -221,11 +221,11 @@ prototypes/                   maquettes HTML de l'objectif 2
   classement et fusion des matières, réglages de l'IA et secret de la clé,
   mot de passe et suppression de compte, limite des essais de connexion, pages et fichiers des cours,
   salutations, réglages de l'assistant (réservés à l'administration), image jointe visible par son seul auteur, exécution du code réservée aux administrateurs.
-- **Service IA** (`ai-service/tests`, 98 tests) : lecture des PDF, DOCX et PPTX, pages scannées, accents et lettres
+- **Service IA** (`ai-service/tests`, 107 tests) : lecture des PDF, DOCX et PPTX, pages scannées, accents et lettres
   grecques, découpage en passages, contrôles des questions générées (forme, doublons, formules, relecture),
   refus hors cours, sources citées, questions de suivi, classement par matière, fournisseurs en ligne (faux serveur),
   réponses hors cours annoncées (culture générale, Wikipédia, articles cités seulement), image jointe, exécution du code (sortie, erreur, temps limite, figures).
-- **Site** (`src/app/**/*.spec.ts`, 59 tests) : session et intercepteur JWT (dont l'expiration),
+- **Site** (`src/app/**/*.spec.ts`, 68 tests) : session et intercepteur JWT (dont l'expiration),
   gardes de navigation, messages d'erreur de l'API, suivi d'une génération et du classement d'un cours, formules et mise en forme,
   surlignage du passage cité, formulaire du profil, blocs de code.
 - **Qualité des réponses** ([evaluation/](evaluation/README.md)) : 30 questions posées au vrai modèle sur six cours réels,

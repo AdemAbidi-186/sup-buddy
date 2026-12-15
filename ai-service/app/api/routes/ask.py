@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app import config, llm, remote, web
-from app.generation.answer import NOT_FOUND_MESSAGE, cited, drafted, standalone_question
+from app.generation.answer import NOT_FOUND_MESSAGE, cited, drafted, standalone_question, without_lead
 from app.generation.prompts import OUTSIDE_LEAD, build_messages, build_outside
 from app.rag.rerank import rerank
 from app.schemas.ask import AskOptions, AskRequest, AskResponse, ChatTurn, Passage, Source
@@ -87,7 +87,8 @@ async def _outside(
     yield "status", {"phase": "writing", "label": _writing(options), "mode": "live"}
     yield "token", {"text": OUTSIDE_LEAD}
     text = ""
-    async for fragment in llm.stream_chat(build_outside(question, history, results, options.python, images), think=options.thinking):
+    reply = llm.stream_chat(build_outside(question, history, results, options.python, images), think=options.thinking)
+    async for fragment in without_lead(reply):
         text += fragment
         yield "token", {"text": fragment}
     # Seuls les articles que la réponse cite sont proposés ; aucun : c'est de la culture générale

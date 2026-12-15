@@ -6,6 +6,8 @@ sans clé. Seule la question part, jamais les cours ni l'identité de l'étudian
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass
 
 import httpx
@@ -18,6 +20,34 @@ WIKIS = ("https://fr.wikipedia.org", "https://en.wikipedia.org")
 _TIMEOUT = httpx.Timeout(10.0, connect=5.0)
 # Wikipédia demande que chaque programme se présente
 _HEADERS = {"User-Agent": "SupBuddy/1.0 (assistant de revision, projet etudiant)"}
+
+
+# Mots de la question qui ne disent pas de quoi elle parle
+_STOP = set("""
+quel quelle quels quelles quoi comment pourquoi combien est-ce qu'est-ce donne donner donnez explique expliquer
+dire dis peux peut pouvez moi nous vous avec dans pour sans entre plus moins tres cette celle celui sont etre avoir
+fait faire definition definir signifie veut cherche chercher recherche web internet wikipedia derniere dernier
+dernieres derniers actualite actualites nouvelles about what which when where does with from that this have tell
+search find latest news recent please explain give show
+plot trace tracer trace-la trace-le dessine dessiner draw graph graphe graphique represente representer representation
+""".split())
+
+
+def _plain(text: str) -> str:
+    return unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+
+
+def keywords(question: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9][a-z0-9-]{3,}", _plain(question)) if w not in _STOP}
+
+
+def relevant(question: str, results: list["WebResult"]) -> list["WebResult"]:
+    """Articles qui partagent au moins un mot important avec la question (« 2017 chez Disney » ne répond pas sur NVIDIA)."""
+    words = keywords(question)
+    if not words:
+        # La question ne nomme aucun sujet (« peux-tu le tracer ? ») : un article trouvé serait un hasard
+        return []
+    return [r for r in results if any(w in _plain(f"{r.title} {r.snippet}") for w in words)]
 
 
 @dataclass
@@ -68,7 +98,7 @@ async def search(query: str) -> list[WebResult]:
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT, headers=_HEADERS) as client:
             for wiki in WIKIS:
-                if results := await _search(client, wiki, query[:300]):
+                if results := relevant(query, await _search(client, wiki, query[:300])):
                     return results
     except (httpx.HTTPError, ValueError):
         pass

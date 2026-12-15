@@ -55,7 +55,8 @@
             },
             "ssr": {
               "entry": "src/server.ts"
-            }
+            },
+            "allowedCommonJsDependencies": ["plotly.js-gl3d-dist-min"]
           },
           "configurations": {
             "production": {
