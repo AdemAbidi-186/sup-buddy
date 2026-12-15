@@ -3,7 +3,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import ollama
+from app import llm
 from app.generation.common import formulas_are_quoted, is_duplicate, is_readable, tidy
 from app.generation.flashcards import to_card
 from app.generation.quiz import LETTERS, to_question
@@ -42,8 +42,8 @@ def model(monkeypatch):
             raise reply
         return reply(messages[-1]["content"]) if callable(reply) else reply
 
-    monkeypatch.setattr(ollama, "is_up", up)
-    monkeypatch.setattr(ollama, "ask_json", ask_json)
+    monkeypatch.setattr(llm, "is_up", up)
+    monkeypatch.setattr(llm, "ask_json", ask_json)
     return replies, calls
 
 
@@ -197,7 +197,7 @@ def test_model_failures_are_explained(model, monkeypatch):
     async def down():
         return False
 
-    monkeypatch.setattr(ollama, "is_up", down)
+    monkeypatch.setattr(llm, "is_up", down)
     response = generate()
     assert response.status_code == 503
     assert "Ollama" in response.json()["detail"]

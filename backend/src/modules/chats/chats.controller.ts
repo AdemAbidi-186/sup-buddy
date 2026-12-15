@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Header, HttpCode, Logger, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
-import { IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
 import type { Response } from 'express';
-import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
+import { AuthUser, CurrentUser, Roles } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RagEvent } from '../../rag-client/rag-events';
 import { ChatsService } from './chats.service';
@@ -18,6 +18,23 @@ class AskDto {
   @IsOptional()
   @IsUUID()
   conversationId?: string;
+
+  /* Une image, réduite et convertie en JPEG par le site (data:image/jpeg;base64,…) */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(1, { message: 'Une seule image par question' })
+  @IsString({ each: true })
+  @MaxLength(7_000_000, { each: true, message: 'Image trop lourde (5 Mo au plus)' })
+  @Matches(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/, { each: true, message: 'Image JPEG attendue' })
+  images?: string[];
+}
+
+class RunDto {
+  /* Numéro du bloc ```python dans le message */
+  @IsInt()
+  @Min(0)
+  @Max(50)
+  block: number;
 }
 
 @Controller('chats')
@@ -30,6 +47,12 @@ export class ChatsController {
   @Get()
   list(@CurrentUser() user: AuthUser, @Query('q') q?: string) {
     return this.chats.list(user.sub, q);
+  }
+
+  /* Déclarée avant ':id' : sinon « features » serait pris pour un identifiant */
+  @Get('features')
+  features(@CurrentUser() user: AuthUser) {
+    return this.chats.features(user);
   }
 
   @Get(':id')
@@ -46,7 +69,7 @@ export class ChatsController {
   @Post('ask')
   @HttpCode(200)
   ask(@CurrentUser() user: AuthUser, @Body() dto: AskDto) {
-    return this.chats.ask(user.sub, dto.content.trim(), dto.scope ?? 'all', dto.conversationId);
+    return this.chats.ask(user, dto.content.trim(), dto.scope ?? 'all', dto.conversationId, dto.images);
   }
 
   /**
@@ -77,7 +100,7 @@ export class ChatsController {
     }, 15_000);
 
     try {
-      await this.chats.askStream(user.sub, dto.content.trim(), dto.scope ?? 'all', dto.conversationId, send, abort.signal);
+      await this.chats.askStream(user, dto.content.trim(), dto.scope ?? 'all', dto.conversationId, send, abort.signal, dto.images);
     } catch (err) {
       this.logger.error(`Flux interrompu : ${err instanceof Error ? err.message : String(err)}`);
       send({ event: 'error', data: { message: "L'assistant n'a pas pu répondre." } });
@@ -86,6 +109,28 @@ export class ChatsController {
       res.off('close', stop);
       res.end();
     }
+  }
+
+  /* Image jointe à une question ; seulement pour l'auteur de la conversation */
+  @Get(':id/images/:imageId')
+  image(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('imageId') imageId: string, @Res() res: Response) {
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.sendFile(this.chats.imagePath(user.sub, id, imageId));
+  }
+
+  /* Exécute un bloc Python d'une réponse ; l'administrateur a relu le code et confirmé sur le site */
+  @Post(':id/messages/:messageId/run')
+  @Roles('admin')
+  @HttpCode(200)
+  run(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('messageId') messageId: string, @Body() dto: RunDto) {
+    return this.chats.runCode(user, id, messageId, dto.block);
+  }
+
+  @Post(':id/messages/:messageId/fix')
+  @Roles('admin')
+  @HttpCode(200)
+  fix(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('messageId') messageId: string) {
+    return this.chats.fixCode(user, id, messageId);
   }
 
   @Delete(':id')

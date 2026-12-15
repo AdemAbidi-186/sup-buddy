@@ -1,5 +1,5 @@
 # Lance l'API et le site dans deux fenêtres PowerShell.
-# Option -WithAi : lance aussi le service IA FastAPI et branche l'API dessus (Ollama doit déjà tourner).
+# Option -WithAi : lance aussi le service IA FastAPI et branche l'API dessus (il rédige avec Ollama, ou avec la clé API enregistrée).
 param([switch]$WithAi)
 
 $root = Split-Path -Parent $PSScriptRoot

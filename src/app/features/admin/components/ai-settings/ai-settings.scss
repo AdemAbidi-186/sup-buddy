@@ -1,0 +1,32 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 640px;
+  margin-top: 1.25rem;
+}
+
+h2 { margin: 0; font-size: 1.15rem; }
+p { margin: 0; line-height: 1.5; }
+.current { color: var(--ink-soft); }
+.btn-ink { align-self: flex-start; }
+
+.warning {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--highlight-soft);
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.model {
+  display: flex;
+  gap: 0.5rem;
+
+  .input { flex: 1; min-width: 0; }
+  button { flex-shrink: 0; }
+}
+
+@media (max-width: 640px) {
+  .model { flex-direction: column; }
+}

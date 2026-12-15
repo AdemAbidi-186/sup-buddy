@@ -1,5 +1,7 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { AdminController } from './modules/admin/admin.controller';
+import { AiSettingsController } from './modules/admin/ai-settings.controller';
+import { AssistantSettingsController } from './modules/admin/assistant-settings.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { ChatsModule } from './modules/chats/chats.module';
 import { ContactController } from './modules/contact/contact.controller';
@@ -21,6 +23,6 @@ class HealthController {
 
 @Module({
   imports: [StorageModule, RagClientModule, AuthModule, ProgressModule, SubjectsModule, DocumentsModule, ChatsModule, StudyModule],
-  controllers: [HealthController, SearchController, ContactController, AdminController],
+  controllers: [HealthController, SearchController, ContactController, AdminController, AiSettingsController, AssistantSettingsController],
 })
 export class AppModule {}

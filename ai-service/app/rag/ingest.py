@@ -1,7 +1,7 @@
 """Lecture des cours importés : PDF, DOCX et PPTX → texte page par page.
 
-Porté d'ASK (src/vectorstore.py et src/ocr.py). Les pages scannées sont repérées
-et signalées, mais pas encore lues (OCR à venir).
+Porté d'ASK (src/vectorstore.py et src/ocr.py). Les pages scannées sont seulement
+repérées ici : app/rag/ocr.py les lit ensuite, une par une, car c'est lent.
 """
 from __future__ import annotations
 
@@ -55,9 +55,13 @@ def clean(text: str) -> str:
 # --- Pages scannées ------------------------------------------------------------
 
 
+def strip_watermarks(text: str) -> str:
+    return _WATERMARKS.sub(" ", text)
+
+
 def text_quality(text: str) -> float:
     """Part des caractères qui appartiennent à de vrais mots ou à des nombres."""
-    text = _WATERMARKS.sub(" ", text)
+    text = strip_watermarks(text)
     total = sum(1 for ch in text if not ch.isspace())
     if not total:
         return 0.0
@@ -69,7 +73,7 @@ def text_quality(text: str) -> float:
 
 def page_is_scanned(text: str, image_coverage: float) -> bool:
     """Décide d'après la couche texte et la part de la page couverte par des images (0 à 1)."""
-    text = _WATERMARKS.sub(" ", text)
+    text = strip_watermarks(text)
     chars = sum(1 for ch in text if not ch.isspace())
     if chars < 40:
         return image_coverage >= 0.3

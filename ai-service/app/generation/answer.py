@@ -6,7 +6,7 @@ from typing import AsyncIterator, Sequence
 
 import httpx
 
-from app import ollama
+from app import llm
 from app.generation.prompts import NOT_FOUND, build_rewrite
 from app.schemas.ask import ChatTurn, Passage
 
@@ -33,7 +33,7 @@ async def standalone_question(question: str, history: Sequence[ChatTurn]) -> str
     if not history:
         return question
     try:
-        reply = await ollama.ask_json(build_rewrite(question, history), _REWRITE_SCHEMA, 0)
+        reply = await llm.ask_json(build_rewrite(question, history), _REWRITE_SCHEMA, 0)
     except httpx.HTTPError:
         return question
     return ((reply or {}).get("question") or "").strip() or question

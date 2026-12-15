@@ -1,6 +1,12 @@
+import { tmpdir } from 'os';
+import { AiSettingsService } from '../src/rag-client/ai-settings.service';
+import { AssistantSettingsService } from '../src/rag-client/assistant-settings.service';
 import { RagClientService } from '../src/rag-client/rag-client.service';
 import { ChatTurn, RagAskBody, RagEvent } from '../src/rag-client/rag-events';
 import { DbService } from '../src/storage/db.service';
+
+const ASSISTANT = new AssistantSettingsService({ dataDir: tmpdir() } as unknown as DbService);
+const LOCAL = { online: false, headers: () => ({}) } as unknown as AiSettingsService;
 
 const base = (texts: string[]) =>
   ({
@@ -26,7 +32,7 @@ describe('rag-client', () => {
       sent.push(JSON.parse(init.body as string) as RagAskBody);
       return reply();
     }) as unknown as typeof fetch;
-    return { client: new RagClientService(db), sent };
+    return { client: new RagClientService(db, LOCAL, ASSISTANT), sent };
   };
   const collect = async (stream: AsyncGenerator<RagEvent>) => {
     const events: RagEvent[] = [];
@@ -64,9 +70,28 @@ describe('rag-client', () => {
     expect(events.at(-1)).toMatchObject({ event: 'done', data: { mode: 'mock' } });
   });
 
+  it('explique pourquoi le modèle n’a pas répondu', async () => {
+    const reason = async (reply: () => Response) => {
+      const { client } = live(base(['La photodiode convertit la lumière.']), reply);
+      const events = await collect(client.askStream('photodiode', 'all'));
+      expect(events.filter(e => e.event === 'done')).toHaveLength(1);
+      return events.at(-1);
+    };
+    const stopped = await reason(() => Response.json({ detail: "Ollama n'est pas démarré." }, { status: 503 }));
+    expect(stopped).toMatchObject({ data: { mode: 'mock', fallback: "Ollama n'est pas démarré." } });
+
+    const sse = 'event: error\ndata: {"message":"Le quota est épuisé."}\n\nevent: done\ndata: {"mode":"live","usedMs":1}\n\n';
+    expect(await reason(() => new Response(sse))).toMatchObject({ data: { mode: 'mock', fallback: 'Le quota est épuisé.' } });
+
+    const unreachable = await reason(() => {
+      throw new TypeError('fetch failed');
+    });
+    expect(unreachable).toMatchObject({ data: { mode: 'mock', fallback: "Le service IA n'est pas démarré." } });
+  });
+
   it('sans IA, ne répond pas à côté sur la foi d’un seul mot commun', async () => {
     process.env.RAG_MODE = 'mock';
-    const client = new RagClientService(base(['La loi de Poisson approche la loi binomiale.', 'La photodiode convertit la lumière.']));
+    const client = new RagClientService(base(['La loi de Poisson approche la loi binomiale.', 'La photodiode convertit la lumière.']), LOCAL, ASSISTANT);
     expect((await client.ask('Donne-moi une recette de couscous au poisson', 'all')).sources).toEqual([]);
     expect((await client.ask('Comment fonctionne la photosynthèse ?', 'all')).sources).toEqual([]);
     expect((await client.ask('Comment fonctionne la photodiode ?', 'all')).sources).toHaveLength(1);

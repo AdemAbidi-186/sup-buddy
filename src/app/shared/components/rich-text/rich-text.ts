@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
-import { Block, parseBlocks, parseInline } from '../../../core/rich-text';
+import { Component, computed, input, output } from '@angular/core';
+import { Block, isPython, parseBlocks, parseInline } from '../../../core/rich-text';
 import { Formula } from './formula';
 
 /* Texte avec formules, gras, listes et titres. `inline` : une seule phrase, sans blocs */
@@ -25,6 +25,15 @@ import { Formula } from './formula';
       @switch (b.kind) {
         @case ('math') {
           <div class="math display" [appFormula]="b.text" [display]="true"></div>
+        }
+        @case ('code') {
+          <div class="code-block">
+            @if (b.lang) {<span class="code-lang">{{ b.lang }}</span>}
+            <pre><code [textContent]="b.text"></code></pre>
+            @if (runnable() && pythonIndex()[$index] >= 0) {
+              <button type="button" class="btn-paper btn-sm run" (click)="run.emit(pythonIndex()[$index])">Exécuter…</button>
+            }
+          </div>
         }
         @case ('heading') {
           <p class="heading"><ng-container *ngTemplateOutlet="pieces; context: { $implicit: b.children }" /></p>
@@ -54,6 +63,11 @@ import { Formula } from './formula';
     :host > :last-child { margin-bottom: 0; }
     /* Une formule plus large que l'écran défile seule, sans élargir la page */
     .math.display { display: block; margin: 0.6rem 0; padding: 0.15rem 0; overflow-x: auto; overflow-y: hidden; }
+    .code-block { position: relative; margin: 0.6rem 0 0.8rem; }
+    .code-block pre { margin: 0; padding: 0.75rem 0.9rem; max-height: 26rem; overflow: auto; border-radius: var(--radius-md); background: var(--surface-sunken); }
+    .code-block pre code { padding: 0; background: none; font-size: 0.85rem; white-space: pre; }
+    .code-lang { position: absolute; top: 0.3rem; right: 0.6rem; font-size: 0.72rem; color: var(--ink-soft); }
+    .code-block .run { margin-top: 0.4rem; }
     code { padding: 0.1rem 0.3rem; border-radius: var(--radius-sm); background: var(--surface-sunken); font-size: 0.9em; }
 
     /* Curseur de rédaction, à la suite du dernier mot */
@@ -77,7 +91,18 @@ export class RichText {
   text = input.required<string>();
   inline = input(false);
 
+  /* Affiche « Exécuter… » sous les blocs Python (administrateur, exécution permise) */
+  runnable = input(false);
+  /* Numéro du bloc Python dans le message, comme l'API les compte */
+  run = output<number>();
+
   blocks = computed<Block[]>(() =>
     this.inline() ? [{ kind: 'paragraph', children: parseInline(this.text()) }] : parseBlocks(this.text()),
   );
+
+  /* Pour chaque bloc : son rang parmi les blocs Python, ou -1 */
+  pythonIndex = computed(() => {
+    let n = 0;
+    return this.blocks().map(b => (isPython(b) ? n++ : -1));
+  });
 }

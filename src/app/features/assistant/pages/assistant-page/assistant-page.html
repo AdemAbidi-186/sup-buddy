@@ -60,10 +60,28 @@
           </div>
           <div class="bubble">
             <span class="sr-only">{{ msg.sender === 'user' ? 'Vous' : 'Assistant' }} :</span>
+            @for (img of msg.images ?? []; track img) {
+              <app-chat-image [conversationId]="chat.active()?.id" [name]="img" [alt]="msg.run ? 'Figure produite par le code' : 'Image jointe à la question'" />
+            }
             @if (msg.sender === 'user') {
               <p class="content">{{ msg.content }}</p>
             } @else {
-              <app-rich-text [text]="msg.content" />
+              <app-rich-text [text]="msg.content" [runnable]="canRun(msg)" (run)="askRun(msg, $event)" />
+            }
+            @if (msg.web?.length) {
+              <div class="sources">
+                <span class="sources-label">Articles</span>
+                @for (site of msg.web; track site.url) {
+                  <a class="citation" [href]="site.url" target="_blank" rel="noopener noreferrer" [title]="site.url">
+                    <ng-icon name="heroGlobeAlt" /> {{ site.title }}
+                  </a>
+                }
+              </div>
+            }
+            @if (msg.run && !msg.run.ok && chat.features().pythonAutoFix) {
+              <button type="button" class="btn-paper btn-sm fix" [disabled]="busy()" (click)="fix(msg)">
+                <ng-icon name="heroWrenchScrewdriver" /> Proposer une correction
+              </button>
             }
             @if (msg.sources?.length) {
               <div class="sources">
@@ -76,16 +94,24 @@
                 }
               </div>
             }
-            @if (msg.sender === 'assistant' && msg.mode) {
+            @if (msg.sender === 'assistant' && msg.mode && msg.kind !== 'chat' && !msg.run) {
               <div class="badges">
                 <span class="badge" [class.badge-mock]="msg.mode === 'mock'">
                   <ng-icon [name]="msg.mode === 'mock' ? 'heroMagnifyingGlass' : 'heroSparkles'" />
                   {{ msg.mode === 'mock' ? 'Recherche locale' : 'Service IA' }}
                 </span>
+                @if (msg.kind === 'general') {
+                  <span class="badge badge-outside" title="Vos cours ne traitent pas cette question"><ng-icon name="heroLightBulb" /> Hors cours : culture générale</span>
+                } @else if (msg.kind === 'web') {
+                  <span class="badge badge-outside" title="Vos cours ne traitent pas cette question"><ng-icon name="heroGlobeAlt" /> Hors cours : Wikipédia</span>
+                }
                 @if (msg.interrupted) {
                   <span class="badge badge-warn">Réponse interrompue</span>
                 }
               </div>
+              @if (msg.fallback) {
+                <p class="fallback">Passages de cours affichés tels quels, sans modèle d'IA. {{ msg.fallback }}</p>
+              }
             }
           </div>
         </article>
@@ -129,7 +155,17 @@
       }
     </div>
 
-    <form class="composer" (ngSubmit)="send()">
+    <form class="composer" (ngSubmit)="send()" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+      @if (image(); as img) {
+        <div class="attached">
+          <img [src]="img" alt="Image jointe" />
+          <button type="button" class="btn-link" (click)="image.set(null)" aria-label="Retirer l'image"><ng-icon name="heroXMark" /></button>
+        </div>
+      }
+      <input #fileInput type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden (change)="onFile($event)" />
+      <button type="button" class="btn-paper attach" (click)="fileInput.click()" [disabled]="chat.isGenerating()" aria-label="Joindre une image" title="Joindre une image (ou coller, ou glisser)">
+        <ng-icon name="heroPhoto" />
+      </button>
       <label class="sr-only" for="question">Votre question</label>
       <textarea
         #questionBox
@@ -142,13 +178,14 @@
         name="question"
         maxlength="2000"
         (keydown)="onKeydown($event)"
+        (paste)="onPaste($event)"
       ></textarea>
       @if (chat.isGenerating()) {
         <button type="button" class="btn-paper stop" (click)="stop()" aria-label="Arrêter la réponse" data-sound="none">
           <ng-icon name="heroStop" />
         </button>
       } @else {
-        <button type="submit" class="btn-ink send" data-sound="none" [disabled]="draft().trim().length < 2" aria-label="Envoyer">
+        <button type="submit" class="btn-ink send" data-sound="none" [disabled]="draft().trim().length < 2 && !image()" aria-label="Envoyer">
           <ng-icon name="heroPaperAirplane" />
         </button>
       }
@@ -156,4 +193,20 @@
   </section>
 
   <app-source-drawer />
+
+  <!-- Accord avant chaque exécution, comme dans ASK : le code complet et ce qu'il peut faire -->
+  <dialog #runDialog class="run-dialog sheet" (close)="pendingRun.set(null)" aria-labelledby="run-title">
+    @if (pendingRun(); as r) {
+      <h2 id="run-title"><ng-icon name="heroCommandLine" /> Exécuter ce code ?</h2>
+      <p class="warning">
+        Ce code va tourner sur le PC qui héberge Sup'Buddy, avec les mêmes droits que le service IA : il peut lire et modifier des fichiers et
+        accéder au réseau. Relisez-le entièrement, et ne l'exécutez que si vous le comprenez. Il sera arrêté au bout de {{ chat.features().pythonTimeout }} secondes.
+      </p>
+      <pre><code [textContent]="r.code"></code></pre>
+      <div class="actions">
+        <button type="button" class="btn-paper" (click)="runDialog.close()">Annuler</button>
+        <button type="button" class="btn-ink" [disabled]="busy()" (click)="run()">Exécuter</button>
+      </div>
+    }
+  </dialog>
 </div>

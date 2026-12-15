@@ -5,7 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import ollama
+from app import llm
 from app.api.routes import ask as route
 from app.generation.answer import NOT_FOUND_MESSAGE, cited
 from app.generation.prompts import build_messages
@@ -42,9 +42,9 @@ def model(monkeypatch):
         state["ranked_with"] = question
         return list(passages)[:limit]
 
-    monkeypatch.setattr(ollama, "is_up", is_up)
-    monkeypatch.setattr(ollama, "stream_chat", stream_chat)
-    monkeypatch.setattr(ollama, "ask_json", ask_json)
+    monkeypatch.setattr(llm, "is_up", is_up)
+    monkeypatch.setattr(llm, "stream_chat", stream_chat)
+    monkeypatch.setattr(llm, "ask_json", ask_json)
     monkeypatch.setattr(route, "rerank", fake_rerank)
     return state
 
@@ -138,6 +138,8 @@ def test_acronyms_are_explained_or_declared_unknown():
     content = build_messages("Et si FR est négatif ?", passages, (), acronyms)[-1]["content"]
     assert "Sigles définis par le cours : FR = fonds de roulement\n" in content
     assert "sans les développer : AC, PC\n" in content
+    # Un sigle de la seule question n’est pas présenté comme employé par le cours
+    assert "MIMO" not in build_messages("Et le MIMO ?", passages, (), acronyms)[-1]["content"].split("Question")[0]
 
 
 def test_citation_forms():

@@ -1,0 +1,91 @@
+@if (settings(); as s) {
+  <form class="sheet" (ngSubmit)="save()" autocomplete="off">
+    <h2>Modèle d'IA</h2>
+    <p class="current">
+      @if (s.provider === 'local') {
+        Les réponses sont rédigées sur ce PC, par Ollama. Aucun cours n'est envoyé ailleurs.
+      } @else {
+        Les réponses sont rédigées en ligne par <strong>{{ s.model }}</strong> (clé {{ s.keyHint }}).
+        @if (!s.vision) {
+          Ce modèle ne lit pas les images : les pages scannées ne seront pas lues.
+        }
+      }
+    </p>
+
+    @if (!s.localUp) {
+      <p class="warning" role="status">
+        Ollama n'est pas démarré, ou le service IA est arrêté : l'assistant affiche seulement des passages de cours. Lancez Ollama sur ce PC.
+      </p>
+    }
+
+    <div class="form-field">
+      <label for="ai-provider">Fournisseur</label>
+      <select id="ai-provider" name="provider" class="select" [ngModel]="provider()" (ngModelChange)="selectProvider($event)">
+        <option value="local">Ollama, sur ce PC</option>
+        @for (p of s.providers; track p.id) {
+          <option [value]="p.id">{{ p.name }}, avec une clé API</option>
+        }
+      </select>
+    </div>
+
+    @if (chosen(); as p) {
+      <p class="warning">
+        Les questions, les passages de cours utiles et les pages scannées seront envoyés à {{ p.name }}, pour tous les comptes. L'usage peut être
+        facturé sur votre clé, et certaines offres gratuites autorisent le fournisseur à réutiliser ces textes.
+      </p>
+
+      <div class="form-field">
+        <label for="ai-key">Clé API</label>
+        <input
+          id="ai-key"
+          name="apiKey"
+          type="password"
+          class="input"
+          autocomplete="new-password"
+          spellcheck="false"
+          [placeholder]="savedKey() ? 'Clé enregistrée : ' + savedKey() : 'Collez votre clé'"
+          [ngModel]="apiKey()"
+          (ngModelChange)="apiKey.set($event)"
+        />
+        @if (p.keyPage) {
+          <p class="hint"><a [href]="p.keyPage" target="_blank" rel="noopener">Créer une clé chez {{ p.name }}</a>. Elle reste sur ce PC et n'est jamais réaffichée.</p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="ai-model">Modèle</label>
+        <div class="model">
+          <input
+            id="ai-model"
+            name="model"
+            class="input"
+            list="ai-models"
+            spellcheck="false"
+            [placeholder]="models().length ? 'Choisissez parmi ' + models().length + ' modèles' : 'Nom du modèle'"
+            [ngModel]="model()"
+            (ngModelChange)="model.set($event)"
+          />
+          <button type="button" class="btn-paper btn-sm" [disabled]="!hasKey() || !!busy()" (click)="loadModels()">
+            {{ busy() === 'models' ? 'Recherche…' : 'Voir les modèles' }}
+          </button>
+        </div>
+        <datalist id="ai-models">
+          @for (m of models(); track m) {
+            <option [value]="m"></option>
+          }
+        </datalist>
+        @if (models().length) {
+          <p class="hint" role="status">{{ models().length }} modèles disponibles : videz le champ ou tapez quelques lettres pour les voir.</p>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" class="btn-ink btn-sm" [disabled]="!!busy() || (provider() === 'local' && s.provider === 'local')">
+      {{ busy() === 'save' ? 'Vérification…' : provider() === 'local' ? 'Utiliser Ollama' : 'Vérifier et utiliser' }}
+    </button>
+  </form>
+}

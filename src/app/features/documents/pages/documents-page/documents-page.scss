@@ -4,6 +4,8 @@
   gap: 1.25rem;
   align-items: stretch;
   margin-bottom: 1.75rem;
+
+  .hint { margin: 0; line-height: 1.45; }
 }
 
 .drop-zone {
@@ -130,17 +132,48 @@
   &.bad { color: var(--danger-ink); }
 }
 
+.scan {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+
+  .track { height: 5px; border-radius: 3px; background: var(--surface-sunken); overflow: hidden; }
+  .track span { display: block; height: 100%; background: var(--pen); transition: width 0.4s var(--ease-out); }
+}
+
+.subject-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.4rem;
+
+  .btn-link { padding: 0; font-size: 0.8rem; }
+}
+
+.subject-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin-bottom: 0.35rem;
+
+  app-subject-picker { flex: 1 1 100%; }
+  .btn-link { padding: 0; font-size: 0.85rem; }
+}
+
 /* Actions alignées en bas, quelle que soit la longueur de la note */
 .doc-card > :nth-last-child(2) { margin-bottom: 0.85rem; }
 
 .doc-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin-top: auto;
   padding-top: 0.5rem;
   border-top: 1px dashed var(--grid);
 
-  .btn-link { text-decoration: none; font-size: 0.85rem; }
+  .btn-link { text-decoration: none; font-size: 0.85rem; white-space: nowrap; }
   .btn-link:disabled { opacity: 0.4; cursor: not-allowed; }
   .danger { margin-left: auto; }
 }

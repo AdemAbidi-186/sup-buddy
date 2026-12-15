@@ -19,6 +19,8 @@ export interface SubjectRecord {
   id: string;
   name: string;
   color: string;
+  /* Créée par l'IA et jamais confirmée : supprimée si plus rien n'y est rangé */
+  auto?: boolean;
 }
 
 export interface DocumentRecord {
@@ -33,6 +35,11 @@ export interface DocumentRecord {
   /* Raison de l'échec, ou avertissement (pages scannées non lues) */
   note?: string;
   storedFile?: string;
+  /* Pages scannées repérées, et celles qui restent à lire par le modèle */
+  scannedPages?: number[];
+  unreadPages?: number[];
+  /* Matière à trouver (« pending »), ou proposée automatiquement (« auto ») ; absent si quelqu'un l'a choisie */
+  sorting?: 'pending' | 'auto';
 }
 
 /* Passage indexé : unité de recherche du RAG simulé */
@@ -60,6 +67,16 @@ export interface MessageRecord {
   mode?: 'live' | 'mock';
   /* Vrai si l'utilisateur a arrêté la génération avant la fin */
   interrupted?: boolean;
+  /* Pourquoi la recherche locale a répondu à la place du modèle */
+  fallback?: string;
+  /* D'où vient la réponse : cours, culture générale, web, ou salutation (absent : cours) */
+  kind?: 'course' | 'general' | 'web' | 'chat';
+  /* Sites utilisés pour une réponse « web » */
+  web?: Array<{ title: string; url: string }>;
+  /* Images jointes à une question, ou figures d'une exécution (fichiers de data/chat-images) */
+  images?: string[];
+  /* Résultat d'une exécution de code Python : message et bloc exécutés */
+  run?: { ok: boolean; timedOut?: boolean; source: string; block: number; error?: string };
 }
 
 export interface ConversationRecord {

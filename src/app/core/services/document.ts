@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../api';
-import { CourseDocument, CoursePage, Subject } from '../models/api.models';
+import { CourseDocument, CoursePage, Subject, SubjectChoice } from '../models/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class DocumentService {
@@ -30,14 +30,25 @@ export class DocumentService {
     this.http.get<Subject[]>(`${API_URL}/subjects`).subscribe(s => this.subjects.set(s));
   }
 
-  upload(file: File, subject: string): Observable<CourseDocument> {
+  upload(file: File, choice: SubjectChoice): Observable<CourseDocument> {
     const body = new FormData();
     body.append('file', file);
-    body.append('subject', subject);
+    if (choice.subject) body.append('subject', choice.subject);
+    if (choice.newSubject) body.append('newSubject', choice.newSubject);
     return this.http.post<CourseDocument>(`${API_URL}/documents`, body).pipe(
       tap(doc => {
         this.documents.update(docs => [doc, ...docs]);
+        if (choice.newSubject) this.loadSubjects();
         this.watchIndexing();
+      }),
+    );
+  }
+
+  setSubject(id: string, choice: SubjectChoice): Observable<CourseDocument> {
+    return this.http.patch<CourseDocument>(`${API_URL}/documents/${id}`, choice).pipe(
+      tap(doc => {
+        this.documents.update(docs => docs.map(d => (d.id === id ? doc : d)));
+        this.loadSubjects();
       }),
     );
   }
@@ -50,7 +61,7 @@ export class DocumentService {
     return this.http.get(`${API_URL}/documents/${id}/file`, { responseType: 'blob' });
   }
 
-  /* Relance la lecture d'un cours en échec */
+  /* Relance la lecture d'un cours en échec, ou de ses pages scannées */
   retry(id: string): Observable<CourseDocument> {
     return this.http.post<CourseDocument>(`${API_URL}/documents/${id}/retry`, {}).pipe(
       tap(doc => {
@@ -70,13 +81,16 @@ export class DocumentService {
     return this.http.get<CourseDocument[]>(`${API_URL}/documents`, { params });
   }
 
-  /* Tant qu'un document est en cours d'indexation, on recharge la liste toutes les 2 s */
+  /* Tant qu'un document est en cours de lecture, on recharge la liste toutes les 2 s */
   private watchIndexing() {
     clearTimeout(this.pollTimer);
-    if (!this.documents().some(d => d.status === 'processing')) return;
+    if (!this.documents().some(d => d.status === 'processing' || d.scan || d.sorting === 'running')) return;
     this.pollTimer = setTimeout(
       () => this.http.get<CourseDocument[]>(`${API_URL}/documents`).subscribe(docs => {
+        /* Un cours vient d'être classé, peut-être dans une nouvelle matière */
+        const before = new Map(this.documents().map(d => [d.id, d.subject]));
         this.documents.set(docs);
+        if (docs.some(d => before.has(d.id) && before.get(d.id) !== d.subject)) this.loadSubjects();
         this.watchIndexing();
       }),
       2000,

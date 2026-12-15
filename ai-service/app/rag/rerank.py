@@ -2,7 +2,8 @@
 
 Deux stratégies, dans cet ordre :
 1. similarité des embeddings (bge-m3 via Ollama) si le modèle est disponible ;
-2. recouvrement lexical normalisé, sinon — déterministe et sans dépendance.
+2. recouvrement lexical normalisé, sinon — déterministe et sans dépendance. Un fournisseur en ligne
+   s'en contente : il reçoit plus de passages et trie lui-même.
 """
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import re
 import unicodedata
 from typing import Sequence
 
+from app import remote
 from app.ollama import embed
 from app.schemas.ask import Passage
 
@@ -60,7 +62,7 @@ async def rerank(question: str, passages: Sequence[Passage], limit: int) -> list
     if not passages:
         return []
 
-    vectors = await embed([question, *(p.text for p in passages)])
+    vectors = None if remote.current() else await embed([question, *(p.text for p in passages)])
 
     if vectors and len(vectors) == len(passages) + 1:
         question_vector = vectors[0]

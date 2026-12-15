@@ -14,22 +14,26 @@ import {
   heroQueueList,
   heroTrash,
 } from '@ng-icons/heroicons/outline';
+import { EMPTY, catchError, concatMap, finalize, from, tap } from 'rxjs';
 import { apiErrorMessage } from '../../../../core/api';
-import { CourseDocument } from '../../../../core/models/api.models';
+import { CourseDocument, SubjectChoice } from '../../../../core/models/api.models';
 import { AuthService } from '../../../../core/services/auth';
 import { ChatService } from '../../../../core/services/chat';
 import { CourseViewerService } from '../../../../core/services/course-viewer';
 import { DocumentService } from '../../../../core/services/document';
 import { ToastService } from '../../../../core/services/toast';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { SubjectPicker } from '../../components/subject-picker/subject-picker';
 
 const ACCEPTED = ['.pdf', '.txt', '.md', '.docx', '.pptx'];
 const MAX_MB = 25;
+/* Nom donné par l'API aux cours dont la matière n'a pas été trouvée */
+const UNSORTED = 'À classer';
 
 @Component({
   selector: 'app-documents-page',
   standalone: true,
-  imports: [NgIconComponent, FormsModule, DatePipe, RouterLink, EmptyState],
+  imports: [NgIconComponent, FormsModule, DatePipe, RouterLink, EmptyState, SubjectPicker],
   providers: [
     provideIcons({
       heroArrowUpTray,
@@ -61,7 +65,12 @@ export class DocumentsPage implements OnInit {
   maxMb = MAX_MB;
   search = signal('');
   subjectFilter = signal('');
-  uploadSubject = signal('');
+  uploadChoice = signal<SubjectChoice>({});
+  /* Cours dont on change la matière */
+  editing = signal('');
+  editChoice = signal<SubjectChoice>({});
+  unsorted = UNSORTED;
+  hasUnsorted = computed(() => this.docService.documents().some(d => d.subject === UNSORTED));
   dragging = signal(false);
   uploading = signal(false);
 
@@ -82,40 +91,86 @@ export class DocumentsPage implements OnInit {
   onDrop(e: DragEvent) {
     e.preventDefault();
     this.dragging.set(false);
-    const file = e.dataTransfer?.files[0];
-    if (file) this.upload(file);
+    this.upload([...(e.dataTransfer?.files ?? [])]);
   }
 
   onFileSelected(input: HTMLInputElement) {
-    const file = input.files?.[0];
-    if (file) this.upload(file);
+    this.upload([...(input.files ?? [])]);
     input.value = '';
   }
 
-  upload(file: File) {
+  upload(files: File[]) {
+    const choice = this.uploadChoice();
+    const name = choice.newSubject?.trim();
+    if (choice.newSubject !== undefined && (!name || name.length < 2)) {
+      this.toast.error("Donnez d'abord un nom à la nouvelle matière.");
+      return;
+    }
+    const accepted = files.filter(file => this.isAccepted(file));
+    if (!accepted.length) return;
+
+    this.uploading.set(true);
+    const sent: CourseDocument[] = [];
+    /* L'un après l'autre : un refus n'arrête pas les suivants */
+    from(accepted)
+      .pipe(
+        concatMap(file =>
+          this.docService.upload(file, name ? { newSubject: name } : choice).pipe(
+            tap(doc => sent.push(doc)),
+            catchError(err => {
+              this.toast.error(`« ${file.name} » : ${apiErrorMessage(err, "l'import a échoué.")}`);
+              return EMPTY;
+            }),
+          ),
+        ),
+        finalize(() => this.uploading.set(false)),
+      )
+      .subscribe({
+        complete: () => {
+          if (!sent.length) return;
+          this.toast.success(sent.length > 1 ? `${sent.length} cours importés, lecture en cours…` : `« ${sent[0].title} » importé, lecture en cours…`);
+          /* La matière existe maintenant : l'import suivant la choisit dans la liste */
+          if (name) this.uploadChoice.set({ subject: sent[0].subject });
+        },
+      });
+  }
+
+  private isAccepted(file: File): boolean {
     const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
     if (!ACCEPTED.includes(ext)) {
-      this.toast.error(`Format non pris en charge. Formats acceptés : ${ACCEPTED.join(', ')}`);
-      return;
+      this.toast.error(`« ${file.name} » : format non pris en charge. Formats acceptés : ${ACCEPTED.join(', ')}`);
+      return false;
     }
     if (file.size > MAX_MB * 1024 * 1024) {
-      this.toast.error(`Fichier trop volumineux (${MAX_MB} Mo maximum).`);
+      this.toast.error(`« ${file.name} » est trop volumineux (${MAX_MB} Mo maximum).`);
+      return false;
+    }
+    return true;
+  }
+
+  /* Même règle que l'API : celui qui a importé le cours, ou l'administration */
+  canSort(doc: CourseDocument) {
+    return this.auth.isAdmin() || doc.uploadedBy === this.auth.currentUser()?.id;
+  }
+
+  editSubject(doc: CourseDocument) {
+    this.editChoice.set(doc.subject === UNSORTED ? {} : { subject: doc.subject });
+    this.editing.set(doc.id);
+  }
+
+  saveSubject(doc: CourseDocument) {
+    const { subject, newSubject } = this.editChoice();
+    const name = newSubject?.trim();
+    if (!subject && !name) {
+      this.toast.error('Choisissez une matière, ou donnez un nom à la nouvelle.');
       return;
     }
-    if (!this.uploadSubject()) {
-      this.toast.error("Choisissez d'abord la matière du cours.");
-      return;
-    }
-    this.uploading.set(true);
-    this.docService.upload(file, this.uploadSubject()).subscribe({
-      next: doc => {
-        this.uploading.set(false);
-        this.toast.success(`« ${doc.title} » importé, lecture en cours…`);
+    this.docService.setSubject(doc.id, name ? { newSubject: name } : { subject }).subscribe({
+      next: updated => {
+        this.editing.set('');
+        this.toast.success(`« ${doc.title} » rangé dans « ${updated.subject} ».`);
       },
-      error: err => {
-        this.uploading.set(false);
-        this.toast.error(apiErrorMessage(err, "L'import a échoué."));
-      },
+      error: err => this.toast.error(apiErrorMessage(err)),
     });
   }
 

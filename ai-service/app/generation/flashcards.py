@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Sequence
 
-from app import ollama
+from app import llm
 from app.generation.common import RULES, format_passages, formulas_are_quoted, in_batches, is_readable, source_of, tidy
 from app.schemas.ask import Passage
 from app.schemas.study import FlashcardItem, GenerateRequest
@@ -66,7 +66,7 @@ async def _keep_supported(cards: list[FlashcardItem], passages: Sequence[Passage
     if not cards:
         return []
     listing = "\n\n".join(f"Carte {n}\nQuestion : {c.front}\nRéponse : {c.back}" for n, c in enumerate(cards, start=1))
-    reply = await ollama.ask_json(
+    reply = await llm.ask_json(
         [
             {
                 "role": "system",
@@ -96,7 +96,7 @@ async def generate_flashcards(request: GenerateRequest) -> list[FlashcardItem]:
             user += f"\n\nLes cartes doivent porter sur : {request.topic}"
         if asked:
             user += "\n\nCartes déjà créées, à ne pas répéter :\n- " + "\n- ".join(asked[-10:])
-        reply = await ollama.ask_json(
+        reply = await llm.ask_json(
             [{"role": "system", "content": system}, {"role": "user", "content": user}], _cards_schema(len(passages)), temperature=0.4
         )
         drafts = (to_card(item, passages) for item in (reply or {}).get("cards", []))

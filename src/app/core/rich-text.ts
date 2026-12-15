@@ -11,7 +11,9 @@ export type Inline =
 export type Block =
   | { kind: 'paragraph' | 'heading'; children: Inline[] }
   | { kind: 'item'; children: Inline[]; level: number; marker: string }
-  | { kind: 'math'; text: string };
+  | { kind: 'math'; text: string }
+  /* Bloc ```langage ; `closed` faux tant que la rédaction ne l'a pas fermé */
+  | { kind: 'code'; lang: string; text: string; closed: boolean };
 
 /* Un $ isolé reste un dollar (« 10 $ et 20 $ ») : pas d'espace à l'intérieur des $…$, ni de chiffre juste après */
 const INLINE = new RegExp(
@@ -50,10 +52,27 @@ export function parseInline(text: string): Inline[] {
   return out;
 }
 
+/** Le code est-il un bloc Python complet, que l'API sait retrouver et exécuter (même règle que chats.service.ts) ? */
+export function isPython(block: Block): boolean {
+  return block.kind === 'code' && block.closed && (block.lang === 'python' || block.lang === 'py');
+}
+
 /* Formule seule entre $$…$$ ou \[…\], éventuellement sur plusieurs lignes */
 const DISPLAY_MATH = /^[ \t]*(?:\$\$([^$]+?)\$\$|\\\[([\s\S]+?)\\\])[ \t]*$/m;
 
+/* Bloc de code ```python … ``` ; un bloc encore ouvert (réponse en cours) va jusqu'à la fin */
+const FENCE = /```([\w+-]*)[^\S\n]*\n([\s\S]*?)(```|$)/;
+
 export function parseBlocks(text: string): Block[] {
+  const fence = FENCE.exec(text);
+  if (fence) {
+    return [
+      ...parseBlocks(text.slice(0, fence.index)),
+      { kind: 'code', lang: fence[1].toLowerCase(), text: fence[2].replace(/\n$/, ''), closed: fence[3] === '```' },
+      ...parseBlocks(text.slice(fence.index + fence[0].length)),
+    ];
+  }
+
   const math = DISPLAY_MATH.exec(text);
   if (math) {
     return [

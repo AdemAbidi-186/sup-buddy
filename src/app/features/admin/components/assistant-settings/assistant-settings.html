@@ -1,0 +1,102 @@
+@if (draft(); as d) {
+  <form class="sheet" (ngSubmit)="save()">
+    <h2>Assistant</h2>
+    <p class="current">Ces réglages valent pour tous les comptes et s'appliquent dès la question suivante.</p>
+
+    <fieldset>
+      <legend>Réponses</legend>
+      <label class="check">
+        <input type="checkbox" name="generalKnowledge" [ngModel]="d.generalKnowledge" (ngModelChange)="set('generalKnowledge', $event)" />
+        <span>
+          Répondre avec la culture générale quand les cours ne traitent pas la question
+          <small>La réponse commence par le dire et porte le badge « Hors cours ». Désactivé : l'assistant refuse.</small>
+        </span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="webSearch" [ngModel]="d.webSearch" (ngModelChange)="set('webSearch', $event)" />
+        <span>
+          Chercher sur Wikipédia quand les cours ne traitent pas la question
+          <small>La question (seulement elle) est envoyée à Wikipédia ; les articles utilisés sont cités. « /web question » y cherche directement.</small>
+        </span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="thinking" [ngModel]="d.thinking" (ngModelChange)="set('thinking', $event)" />
+        <span>
+          Laisser les modèles qui raisonnent le faire avant de répondre
+          <small>Réponses parfois plus justes en calcul, mais nettement plus lentes.</small>
+        </span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="rewriteFollowUps" [ngModel]="d.rewriteFollowUps" (ngModelChange)="set('rewriteFollowUps', $event)" />
+        <span>
+          Réécrire les questions de suivi avant la recherche
+          <small>« Et ses avantages ? » devient une question complète : de meilleurs passages, un appel au modèle en plus.</small>
+        </span>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Modèle local (Ollama)</legend>
+      <div class="form-field">
+        <label for="local-model">Modèle de rédaction</label>
+        <select id="local-model" name="localModel" class="select" [ngModel]="d.localModel" (ngModelChange)="set('localModel', $event)">
+          <option value="">Celui du fichier .env (LLM_MODEL)</option>
+          @for (m of models(); track m) {
+            <option [value]="m">{{ m }}</option>
+          }
+        </select>
+        @if (!view()?.localModels?.length) {
+          <small>Ollama n'est pas démarré : la liste des modèles installés n'est pas disponible.</small>
+        } @else {
+          <small>Pour lire les images et les pages scannées, le modèle doit savoir lire les images (Qwen 3.5, Gemma 3, LLaVA…).</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="keep-alive">Garder le modèle chargé</label>
+        <input id="keep-alive" name="keepAlive" class="input short" [ngModel]="d.keepAlive" (ngModelChange)="set('keepAlive', $event)" />
+        <small>Par exemple 30m ou 1h ; 0 libère la mémoire après chaque réponse (mais la suivante attend le rechargement).</small>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Cours</legend>
+      <label class="check">
+        <input type="checkbox" name="readScans" [ngModel]="d.readScans" (ngModelChange)="set('readScans', $event)" />
+        <span>
+          Lire les pages scannées avec le modèle
+          <small>Désactivé : les pages sans texte restent à lire, « Réessayer » les reprend une fois la lecture réactivée.</small>
+        </span>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Code Python (administrateurs seulement)</legend>
+      <label class="check">
+        <input type="checkbox" name="python" [ngModel]="d.python" (ngModelChange)="set('python', $event)" />
+        <span>
+          Permettre aux administrateurs d'exécuter le code Python proposé par l'assistant
+          <small>Le code complet est affiché, et chaque exécution demande votre accord. Ce n'est pas un bac à sable : il tourne sur ce PC avec les droits du service IA (fichiers, réseau).</small>
+        </span>
+      </label>
+      @if (d.python) {
+        <p class="warning">N'activez ceci que si Sup'Buddy tourne sur votre propre PC, et relisez chaque code avant de l'exécuter.</p>
+        <div class="form-field">
+          <label for="python-timeout">Temps maximal d'une exécution (secondes)</label>
+          <input id="python-timeout" name="pythonTimeout" type="number" min="5" max="300" class="input short" [ngModel]="d.pythonTimeout" (ngModelChange)="set('pythonTimeout', $event)" />
+        </div>
+        <label class="check">
+          <input type="checkbox" name="pythonAutoFix" [ngModel]="d.pythonAutoFix" (ngModelChange)="set('pythonAutoFix', $event)" />
+          <span>
+            Proposer une version corrigée quand le code échoue
+            <small>La correction est affichée à son tour, et s'exécute seulement après votre accord.</small>
+          </span>
+        </label>
+      }
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="btn-ink" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      <button type="button" class="btn-paper" (click)="reset()">Valeurs par défaut</button>
+    </div>
+  </form>
+}

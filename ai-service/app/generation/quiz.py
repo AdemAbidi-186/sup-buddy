@@ -9,7 +9,7 @@ import random
 import re
 from typing import Sequence
 
-from app import ollama
+from app import llm
 from app.generation.common import RULES, format_passages, formulas_are_quoted, in_batches, is_readable, source_of, tidy
 from app.schemas.ask import Passage
 from app.schemas.study import GenerateRequest, QuizItem
@@ -104,7 +104,7 @@ async def _keep_confirmed(questions: list[QuizItem], passages: Sequence[Passage]
         f"Question {n}. {q.question}\n" + "\n".join(f"{letter}) {o}" for letter, o in zip(LETTERS, q.options))
         for n, q in enumerate(questions, start=1)
     )
-    reply = await ollama.ask_json(
+    reply = await llm.ask_json(
         [
             {
                 "role": "system",
@@ -140,7 +140,7 @@ async def generate_quiz(request: GenerateRequest) -> list[QuizItem]:
             user += "\n\nNotions déjà suivies, à réutiliser pour « topic » si l'une convient : " + " ; ".join(request.knownTopics)
         if asked:
             user += "\n\nQuestions déjà posées, à ne pas répéter :\n- " + "\n- ".join(asked[-10:])
-        reply = await ollama.ask_json(
+        reply = await llm.ask_json(
             [{"role": "system", "content": system}, {"role": "user", "content": user}], _quiz_schema(len(passages)), temperature=0.4
         )
         drafts = (to_question(item, passages) for item in (reply or {}).get("questions", []))

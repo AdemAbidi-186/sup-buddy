@@ -45,7 +45,8 @@
       </button>
     </form>
 
-    <div class="demo">
+    <!-- Sans preventDefault, quitter le champ e-mail affiche son erreur et déplace le bouton avant la fin du clic -->
+    <div class="demo" (mousedown)="$event.preventDefault()">
       <span>Comptes de démonstration :</span>
       <button type="button" class="btn-link" (click)="fillDemo('student')">Étudiant</button>
       <button type="button" class="btn-link" (click)="fillDemo('admin')">Administrateur</button>

@@ -9,3 +9,4 @@ python-pptx
 rank-bm25
 numpy
 sympy
+matplotlib

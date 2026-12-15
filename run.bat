@@ -1,6 +1,7 @@
 @echo off
 rem Lance Sup'Buddy : double-cliquer sur ce fichier. Installe les dependances au premier lancement
-rem et active l'IA si Ollama tourne et si le service IA est installe (voir README.md).
+rem et lance le service IA s'il est installe (voir README.md). Il lit les cours ; pour rediger, il utilise
+rem Ollama ou la cle API enregistree dans Administration, Systeme.
 setlocal
 title Sup'Buddy
 cd /d "%~dp0"
@@ -33,10 +34,15 @@ if defined INSTALL (
 )
 
 set "AI="
-if exist "ai-service\.venv\Scripts\python.exe" (
-  curl -s -f -o nul -m 3 http://localhost:11434/api/version && set "AI=-WithAi"
+if exist "ai-service\.venv\Scripts\python.exe" set "AI=-WithAi"
+if not defined AI (
+  echo Demarrage sans l'IA : service IA non installe.
+) else if exist "backend\data\ai-settings.json" (
+  echo Demarrage avec l'IA en ligne...
+) else (
+  curl -s -f -o nul -m 3 http://localhost:11434/api/version
+  if errorlevel 1 (echo Ollama est arrete : lancez-le pour des reponses redigees.) else (echo Demarrage avec l'IA locale...)
 )
-if defined AI (echo Demarrage avec l'IA...) else (echo Demarrage sans l'IA : Ollama arrete ou service IA non installe.)
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\start-dev.ps1" %AI%
 

@@ -2,21 +2,23 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
-import { heroArrowPath, heroEnvelope, heroServerStack, heroSwatch, heroTrash, heroUsers } from '@ng-icons/heroicons/outline';
+import { heroArrowPath, heroEnvelope, heroPencilSquare, heroServerStack, heroSwatch, heroTrash, heroUsers } from '@ng-icons/heroicons/outline';
 import { apiErrorMessage } from '../../../../core/api';
-import { AdminUser, ContactMessage, Role, SystemStatus } from '../../../../core/models/api.models';
+import { AdminUser, ContactMessage, Role, Subject, SystemStatus } from '../../../../core/models/api.models';
 import { AdminService } from '../../../../core/services/admin';
 import { AuthService } from '../../../../core/services/auth';
 import { DocumentService } from '../../../../core/services/document';
 import { ToastService } from '../../../../core/services/toast';
+import { AiSettings } from '../../components/ai-settings/ai-settings';
+import { AssistantSettings } from '../../components/assistant-settings/assistant-settings';
 
 type Tab = 'users' | 'subjects' | 'messages' | 'system';
 
 @Component({
   selector: 'app-admin-page',
   standalone: true,
-  imports: [NgIconComponent, DatePipe, FormsModule, ReactiveFormsModule],
-  providers: [provideIcons({ heroUsers, heroSwatch, heroEnvelope, heroServerStack, heroTrash, heroArrowPath })],
+  imports: [NgIconComponent, DatePipe, FormsModule, ReactiveFormsModule, AiSettings, AssistantSettings],
+  providers: [provideIcons({ heroUsers, heroSwatch, heroEnvelope, heroServerStack, heroTrash, heroArrowPath, heroPencilSquare })],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })
@@ -79,6 +81,18 @@ export class AdminPage implements OnInit {
         this.docs.subjects.update(list => [...list, s]);
         this.subjectForm.reset({ name: '', color: '#2f5d8a' });
         this.toast.success(`Matière « ${s.name} » ajoutée.`);
+      },
+      error: err => this.toast.error(apiErrorMessage(err)),
+    });
+  }
+
+  renameSubject(subject: Subject) {
+    const name = prompt('Nouveau nom (celui d’une autre matière : les deux sont fusionnées)', subject.name)?.trim();
+    if (!name || name === subject.name) return;
+    this.admin.renameSubject(subject.id, name).subscribe({
+      next: s => {
+        this.docs.loadSubjects();
+        this.toast.success(s.id === subject.id ? `Matière renommée en « ${s.name} ».` : `« ${subject.name} » fusionnée avec « ${s.name} ».`);
       },
       error: err => this.toast.error(apiErrorMessage(err)),
     });

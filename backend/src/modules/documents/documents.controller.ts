@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
   StreamableFile,
@@ -14,9 +15,22 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { IsOptional, IsString, Length } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { DocumentsService, MAX_UPLOAD_BYTES } from './documents.service';
+
+/* Matière existante, ou nom d'une nouvelle ; ni l'une ni l'autre à l'import : elle est trouvée automatiquement */
+class SubjectChoiceDto {
+  @IsOptional()
+  @IsString()
+  subject?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 60, { message: 'Le nom de la matière doit faire entre 2 et 60 caractères' })
+  newSubject?: string;
+}
 
 @Controller('documents')
 @UseGuards(JwtAuthGuard)
@@ -33,9 +47,15 @@ export class DocumentsController {
   upload(
     @CurrentUser() user: AuthUser,
     @UploadedFile() file: Express.Multer.File | undefined,
-    @Body('subject') subject: string,
+    @Body() choice: SubjectChoiceDto,
   ) {
-    return this.documents.upload(user.sub, file, subject);
+    return this.documents.upload(user.sub, file, choice);
+  }
+
+  /* Change la matière d'un cours : celui qui l'a importé, ou l'administration */
+  @Patch(':id')
+  setSubject(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() choice: SubjectChoiceDto) {
+    return this.documents.setSubject(user, id, choice);
   }
 
   /* Texte d'une page et description du cours, pour la visionneuse */

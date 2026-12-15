@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { API_URL } from '../api';
-import { ChatMessage, ChatStreamEvent, Citation, Conversation, ConversationSummary } from '../models/api.models';
+import { AnswerKind, ChatFeatures, ChatMessage, ChatStreamEvent, Citation, Conversation, ConversationSummary, WebSource } from '../models/api.models';
 import { readSse } from '../sse';
 import { AuthService } from './auth';
 
@@ -10,7 +10,7 @@ const WELCOME: ChatMessage = {
   id: 'welcome',
   sender: 'assistant',
   content:
-    "Bonjour ! Posez-moi une question sur vos cours indexés. Chaque réponse cite le document et la page d'où elle vient ; choisissez une matière ou un document pour restreindre la recherche.",
+    "Bonjour ! Posez-moi une question sur vos cours indexés, ou joignez l'image d'un exercice. Chaque réponse cite le document et la page d'où elle vient ; une réponse hors de vos cours est signalée comme telle.",
   timestamp: new Date().toISOString(),
 };
 
@@ -31,8 +31,14 @@ export class ChatService {
   readonly streamingSources = signal<Citation[]>([]);
   readonly streamingStatus = signal<string | null>(null);
   readonly streamMode = signal<'live' | 'mock' | null>(null);
+  /* Exécution de code Python : administrateur, et permise dans l'administration */
+  readonly features = signal<ChatFeatures>({ python: false, pythonAutoFix: false, pythonTimeout: 30 });
 
   private controller: AbortController | null = null;
+
+  loadFeatures() {
+    this.http.get<ChatFeatures>(`${API_URL}/chats/features`).subscribe({ next: f => this.features.set(f), error: () => undefined });
+  }
 
   loadConversations(q?: string): Observable<ConversationSummary[]> {
     const params = q ? new HttpParams().set('q', q) : undefined;
@@ -54,8 +60,15 @@ export class ChatService {
    * Envoie la question et lit la réponse en flux (SSE).
    * Lève une erreur si l'API refuse la requête ; l'appelant décide du message à afficher.
    */
-  async send(content: string): Promise<void> {
-    const pending: ChatMessage = { id: `pending-${Date.now()}`, sender: 'user', content, timestamp: new Date().toISOString() };
+  async send(content: string, image?: string): Promise<void> {
+    const pending: ChatMessage = {
+      id: `pending-${Date.now()}`,
+      sender: 'user',
+      content,
+      timestamp: new Date().toISOString(),
+      /* Aperçu local (data:…) en attendant la conversation enregistrée */
+      ...(image ? { images: [image] } : {}),
+    };
     this.messages.update(list => [...list, pending]);
 
     this.isGenerating.set(true);
@@ -69,6 +82,9 @@ export class ChatService {
     let sources: Citation[] = [];
     let mode: 'live' | 'mock' | null = null;
     let interrupted = false;
+    let fallback: string | undefined;
+    let kind: AnswerKind | undefined;
+    let web: WebSource[] | undefined;
     let conversationId = this.active()?.id ?? '';
 
     try {
@@ -80,7 +96,7 @@ export class ChatService {
           Accept: 'text/event-stream',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ content, scope: this.activeScope(), conversationId: conversationId || undefined }),
+        body: JSON.stringify({ content, scope: this.activeScope(), conversationId: conversationId || undefined, images: image ? [image] : undefined }),
         signal: this.controller.signal,
       });
 
@@ -109,6 +125,9 @@ export class ChatService {
             break;
           case 'done':
             mode = event.data.mode;
+            fallback = event.data.fallback;
+            kind = event.data.kind;
+            web = event.data.web;
             this.streamMode.set(mode);
             break;
           case 'conversation':
@@ -149,6 +168,9 @@ export class ChatService {
         timestamp: new Date().toISOString(),
         mode: mode ?? undefined,
         interrupted,
+        fallback,
+        kind,
+        web,
       };
       return [...kept, reply];
     });
@@ -176,6 +198,27 @@ export class ChatService {
 
   exportMarkdown(id: string): Observable<string> {
     return this.http.get(`${API_URL}/chats/${id}/export`, { responseType: 'text' });
+  }
+
+  /** Image d'une conversation, chargée avec le jeton (une balise <img> ne l'enverrait pas). */
+  image(conversationId: string, name: string): Observable<string> {
+    return this.http
+      .get(`${API_URL}/chats/${conversationId}/images/${encodeURIComponent(name)}`, { responseType: 'blob' })
+      .pipe(map(blob => URL.createObjectURL(blob)));
+  }
+
+  /** Exécute un bloc Python d'une réponse, une fois que l'administrateur l'a relu et confirmé. */
+  runCode(messageId: string, block: number): Observable<ChatMessage> {
+    return this.afterwards(this.http.post<ChatMessage>(`${API_URL}/chats/${this.active()!.id}/messages/${messageId}/run`, { block }));
+  }
+
+  /** Demande au modèle une version corrigée du code d'une exécution échouée. */
+  fixCode(runMessageId: string): Observable<ChatMessage> {
+    return this.afterwards(this.http.post<ChatMessage>(`${API_URL}/chats/${this.active()!.id}/messages/${runMessageId}/fix`, {}));
+  }
+
+  private afterwards(request: Observable<ChatMessage>) {
+    return request.pipe(tap(message => this.messages.update(list => [...list, message])));
   }
 
   inspectCitation(citation: Citation) {

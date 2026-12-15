@@ -10,12 +10,10 @@
     <h2 id="upload-title" class="sr-only">Importer un cours</h2>
     <div class="form-field subject">
       <label for="upload-subject">Matière</label>
-      <select id="upload-subject" class="select" [ngModel]="uploadSubject()" (ngModelChange)="uploadSubject.set($event)">
-        <option value="" disabled>Choisir…</option>
-        @for (s of docService.subjects(); track s.id) {
-          <option [value]="s.name">{{ s.name }}</option>
-        }
-      </select>
+      <app-subject-picker inputId="upload-subject" [subjects]="docService.subjects()" [auto]="true" [(choice)]="uploadChoice" />
+      @if (!uploadChoice().subject && uploadChoice().newSubject === undefined) {
+        <p class="hint">Trouvée d'après le contenu du cours, et créée si elle n'existe pas. Vous pourrez la changer.</p>
+      }
     </div>
 
     <label
@@ -26,9 +24,9 @@
       (dragleave)="dragging.set(false)"
       (drop)="onDrop($event)"
     >
-      <input #fileInput type="file" [accept]="accept" (change)="onFileSelected(fileInput)" class="sr-only" />
+      <input #fileInput type="file" multiple [accept]="accept" (change)="onFileSelected(fileInput)" class="sr-only" />
       <ng-icon [name]="uploading() ? 'heroArrowPath' : 'heroArrowUpTray'" class="drop-icon" [class.spin]="uploading()" />
-      <span class="drop-title">{{ uploading() ? 'Envoi en cours…' : 'Glissez un fichier ici ou cliquez pour parcourir' }}</span>
+      <span class="drop-title">{{ uploading() ? 'Envoi en cours…' : 'Glissez vos fichiers ici ou cliquez pour parcourir' }}</span>
       <span class="drop-hint">PDF, TXT, MD, DOCX, PPTX · {{ maxMb }} Mo maximum</span>
     </label>
   </section>
@@ -44,6 +42,9 @@
         <button type="button" [class.active]="subjectFilter() === s.name" (click)="subjectFilter.set(s.name)">
           <span class="dot" [style.background]="s.color"></span>{{ s.name }}
         </button>
+      }
+      @if (hasUnsorted()) {
+        <button type="button" [class.active]="subjectFilter() === unsorted" (click)="subjectFilter.set(unsorted)">{{ unsorted }}</button>
       }
     </div>
   </div>
@@ -64,16 +65,43 @@
         <h2 class="doc-title" [title]="doc.title">
           <button type="button" data-sound="open" (click)="viewer.open({ documentId: doc.id, page: 1 })">{{ doc.title }}</button>
         </h2>
-        <p class="meta">{{ doc.subject }}</p>
+        @if (editing() === doc.id) {
+          <form class="subject-form" (ngSubmit)="saveSubject(doc)">
+            <app-subject-picker [label]="'Matière de ' + doc.title" [subjects]="docService.subjects()" [(choice)]="editChoice" />
+            <button type="submit" class="btn-link">Enregistrer</button>
+            <button type="button" class="btn-link" (click)="editing.set('')">Annuler</button>
+          </form>
+        } @else {
+          <p class="meta subject-line">
+            <span>{{ doc.sorting === 'running' ? 'Recherche de la matière…' : doc.subject }}</span>
+            @if (doc.sorting === 'auto') {
+              <span class="faint">(proposée)</span>
+            }
+            @if (canSort(doc)) {
+              <button type="button" class="btn-link" (click)="editSubject(doc)" [attr.aria-label]="'Changer la matière de ' + doc.title">
+                {{ doc.subject === unsorted ? 'Choisir' : 'Changer' }}
+              </button>
+            }
+          </p>
+        }
         <p class="meta faint">{{ doc.pageCount ? doc.pageCount + ' p. · ' : '' }}{{ size(doc.sizeBytes) }} · {{ doc.uploadedAt | date: 'd MMM y' }}</p>
+        @if (doc.scan; as scan) {
+          <div class="scan" role="status">
+            <span>L'IA lit les pages scannées : {{ scan.read }} sur {{ scan.total }}</span>
+            <span class="track" aria-hidden="true"><span [style.width.%]="(scan.read / scan.total) * 100"></span></span>
+          </div>
+        }
         @if (doc.note) {
           <p class="note" [class.bad]="doc.status === 'error'">{{ doc.note }}</p>
         }
 
         <div class="doc-actions">
-          @if (doc.status === 'error') {
-            <button type="button" class="btn-link" (click)="retry(doc)"><ng-icon name="heroArrowPath" /> Réessayer</button>
-          } @else {
+          @if (doc.canResume) {
+            <button type="button" class="btn-link" (click)="retry(doc)">
+              <ng-icon name="heroArrowPath" /> {{ doc.status === 'error' ? 'Réessayer' : 'Lire les scans' }}
+            </button>
+          }
+          @if (doc.status !== 'error') {
             <button type="button" class="btn-link" [disabled]="doc.status !== 'indexed'" (click)="ask(doc)">
               <ng-icon name="heroChatBubbleLeftRight" /> Interroger
             </button>

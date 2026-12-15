@@ -63,7 +63,7 @@ async function importCourses(admin) {
 
 async function ask(token, content, conversationId) {
   const started = Date.now();
-  const answer = { text: '', sources: [], mode: '' };
+  const answer = { text: '', sources: [], mode: '', kind: '' };
   const res = await call('POST', '/chats/ask/stream', token, { content, scope: 'all', ...(conversationId && { conversationId }) });
   const stream = (await res.text()).split('\n\n');
   for (const block of stream) {
@@ -73,15 +73,24 @@ async function ask(token, content, conversationId) {
     const value = JSON.parse(data);
     if (event === 'token') answer.text += value.text;
     if (event === 'sources') answer.sources = value.sources;
-    if (event === 'done') answer.mode = value.mode;
+    if (event === 'done') Object.assign(answer, { mode: value.mode, kind: value.kind ?? 'course' });
     if (event === 'conversation') answer.conversationId = value.conversationId;
   }
   return { ...answer, ms: Date.now() - started };
 }
 
-function check(q, { text, sources, mode }) {
+/* Réponse hors cours (culture générale ou Wikipédia) : annoncée dès la première phrase */
+const OUTSIDE = /^\*Vos cours ne traitent pas cette question/;
+
+function check(q, { text, sources, mode, kind }) {
   if (mode !== 'live') return ["le modèle n'a pas répondu"];
-  if (q.offTopic) return sources.length ? [`${sources.length} sources affichées hors sujet`] : [];
+  if (q.offTopic) {
+    const problems = sources.length ? [`${sources.length} sources de cours affichées hors sujet`] : [];
+    if (kind === 'course' && !/uniquement à partir de vos cours|Wikipédia n'a rien donné/.test(text)) problems.push('répond comme si le cours en parlait');
+    if (kind !== 'course' && kind !== 'chat' && !OUTSIDE.test(text)) problems.push('réponse hors cours non annoncée');
+    return problems;
+  }
+  if (kind !== 'course') return [`répondu hors cours (${kind}) alors que le cours en parle`];
   const problems = [];
   const wanted = s => s.documentId === courses[q.course].id && q.pages.includes(s.pageNumber);
   if (!sources.some(wanted)) problems.push('aucune source attendue');
@@ -110,7 +119,7 @@ try {
     if (q.then) answer = await ask(token, q.then, answer.conversationId);
     const problems = check(q, answer);
     const sources = answer.sources.map(s => `${Object.keys(courses).find(k => courses[k].id === s.documentId)} p.${s.pageNumber}`);
-    report.push({ question: q.then ? `${q.ask} → ${q.then}` : q.ask, offTopic: !!q.offTopic, problems, sources, seconds: answer.ms / 1000, answer: answer.text });
+    report.push({ question: q.then ? `${q.ask} → ${q.then}` : q.ask, offTopic: !!q.offTopic, problems, sources, kind: answer.kind, seconds: answer.ms / 1000, answer: answer.text });
     console.log(`${problems.length ? '✗' : '✓'} ${report.at(-1).question}  [${sources.join(', ')}] ${(answer.ms / 1000).toFixed(1)} s ${problems.join(' ; ')}`);
   }
 

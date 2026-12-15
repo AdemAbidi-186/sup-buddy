@@ -74,6 +74,9 @@
               <span class="swatch" [style.background]="s.color"></span>
               <span class="name">{{ s.name }}</span>
               <span class="pill">{{ s.documentCount }} doc.</span>
+              <button type="button" class="btn-link" (click)="renameSubject(s)" [attr.aria-label]="'Renommer ' + s.name">
+                <ng-icon name="heroPencilSquare" />
+              </button>
               <button type="button" class="btn-link danger" (click)="removeSubject(s.id, s.name)" [attr.aria-label]="'Supprimer ' + s.name">
                 <ng-icon name="heroTrash" />
               </button>
@@ -145,6 +148,8 @@
           <ng-icon name="heroArrowPath" /> Actualiser
         </button>
       }
+      <app-ai-settings (changed)="refreshStatus()" />
+      <app-assistant-settings />
     }
   }
 </div>

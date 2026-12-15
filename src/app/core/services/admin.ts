@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../api';
-import { AdminUser, ContactMessage, Role, Subject, SystemStatus, User } from '../models/api.models';
+import { AdminUser, AiSettings, AssistantSettings, AssistantSettingsView, ContactMessage, Role, Subject, SystemStatus, User } from '../models/api.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {
@@ -29,6 +29,34 @@ export class AdminService {
 
   createSubject(name: string, color: string) {
     return this.http.post<Subject>(`${API_URL}/subjects`, { name, color });
+  }
+
+  renameSubject(id: string, name: string) {
+    return this.http.patch<Subject>(`${API_URL}/subjects/${id}`, { name });
+  }
+
+  assistantSettings() {
+    return this.http.get<AssistantSettingsView>(`${API_URL}/admin/assistant`);
+  }
+
+  saveAssistantSettings(values: Partial<AssistantSettings>) {
+    return this.http.put<AssistantSettingsView>(`${API_URL}/admin/assistant`, values);
+  }
+
+  aiSettings() {
+    return this.http.get<AiSettings>(`${API_URL}/admin/ai`);
+  }
+
+  aiModels(provider: string, apiKey: string) {
+    return this.http.post<{ models: string[] }>(`${API_URL}/admin/ai/models`, { provider, apiKey });
+  }
+
+  saveAiSettings(provider: string, apiKey: string, model: string) {
+    return this.http.put<AiSettings>(`${API_URL}/admin/ai`, { provider, apiKey, model });
+  }
+
+  useLocalAi() {
+    return this.http.delete<AiSettings>(`${API_URL}/admin/ai`);
   }
 
   removeSubject(id: string) {

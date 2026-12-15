@@ -1,4 +1,4 @@
-import { parseBlocks, parseInline } from './rich-text';
+import { parseBlocks, parseInline, isPython } from './rich-text';
 
 const math = (text: string, display = false) => ({ kind: 'math', text, display });
 const plain = (text: string) => ({ kind: 'text', text });
@@ -39,5 +39,23 @@ describe('parseBlocks', () => {
       { kind: 'math', text: 'G = e^{gL}' },
       { kind: 'paragraph', children: [plain('Fin.')] },
     ]);
+  });
+});
+
+describe('blocs de code', () => {
+  it('garde le code tel quel, sans formules ni listes', () => {
+    const blocks = parseBlocks('Voici :\n\n```python\nx = 2 * 3  # $a$\n- 1\n```\nFin.');
+    expect(blocks).toEqual([
+      { kind: 'paragraph', children: [plain('Voici :')] },
+      { kind: 'code', lang: 'python', text: 'x = 2 * 3  # $a$\n- 1', closed: true },
+      { kind: 'paragraph', children: [plain('Fin.')] },
+    ]);
+    expect(isPython(blocks[1])).toBe(true);
+  });
+
+  it('affiche un bloc encore ouvert pendant la rédaction, sans le rendre exécutable', () => {
+    const [, code] = parseBlocks('Calcul :\n```py\nprint(1');
+    expect(code).toEqual({ kind: 'code', lang: 'py', text: 'print(1', closed: false });
+    expect(isPython(code)).toBe(false);
   });
 });

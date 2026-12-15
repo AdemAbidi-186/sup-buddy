@@ -55,6 +55,8 @@ describe('scannedNote', () => {
   it('liste les pages non lues, en abrégeant les longues listes', () => {
     expect(scannedNote([4])).toBe('1 page scannée non lue : 4');
     expect(scannedNote([1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe('9 pages scannées non lues : 1, 2, 3, 4, 5, 6, 7, 8…');
+    expect(scannedNote([3], 'Service arrêté.')).toBe('1 page scannée non lue : 3. Service arrêté.');
+    expect(scannedNote([1, 2, 3, 4, 5, 6, 7, 8, 9], 'Service arrêté.')).toBe('9 pages scannées non lues : 1, 2, 3, 4, 5, 6, 7, 8… Service arrêté.');
   });
 });
 

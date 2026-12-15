@@ -55,8 +55,8 @@
 <section>
   <h2>1. Le projet en bref</h2>
   <p>Les supports de cours de Sup'Com sont dispersés : diapositives, polycopiés, TD. Retrouver un passage prend souvent plus de temps que le comprendre. Un assistant généraliste répond vite, mais sans dire si sa réponse correspond au cours, ni où la vérifier.</p>
-  <p>Sup'Buddy répond <strong>uniquement à partir des cours importés</strong>. Chaque réponse cite le document et la page, et un clic ouvre le PDF avec le passage surligné. À partir des mêmes cours, le site crée des QCM et des flashcards, propose des examens blancs et suit la progression.</p>
-  <p>C'est la version web d'ASK, notre application de bureau. Tout fonctionne sur l'ordinateur de l'étudiant : ni les cours ni les questions ne partent vers un service en ligne.</p>
+  <p>Sup'Buddy répond <strong>d'abord à partir des cours importés</strong>. Chaque réponse cite le document et la page, et un clic ouvre le PDF avec le passage surligné. Une question que les cours ne traitent pas reçoit, comme dans ASK, une réponse annoncée et marquée « Hors cours ». À partir des mêmes cours, le site crée des QCM et des flashcards, propose des examens blancs et suit la progression.</p>
+  <p>C'est la version web d'ASK, notre application de bureau. Par défaut, tout fonctionne sur l'ordinateur de l'étudiant : les cours ne partent jamais vers un service en ligne, et seule une question que les cours ne traitent pas est envoyée à Wikipédia, ce que l'administration peut désactiver.</p>
 
   <h3>Ce que nous avions annoncé, ce qui est fait</h3>
   <table>
@@ -64,9 +64,9 @@
     <tr><td>Réponses tirées des cours, sourcées à la page</td><td>Fait. Réponse affichée au fil de la rédaction ; page ouverte et passage surligné.</td></tr>
     <tr><td>Quiz, flashcards, examen blanc, fiche, résolveur</td><td>Faits. QCM et flashcards sont aussi générés depuis les cours et relus par le modèle.</td></tr>
     <tr><td>Progression et points faibles</td><td>Fait : carte de maîtrise par notion, historique, notions à retravailler.</td></tr>
-    <tr><td>Données traitées en local</td><td>Fait : le modèle tourne avec Ollama sur le PC.</td></tr>
+    <tr><td>Données traitées en local</td><td>Fait : le modèle tourne avec Ollama sur le PC. Un modèle en ligne reste possible, avec une clé API saisie par l'administrateur.</td></tr>
     <tr><td>Base PostgreSQL</td><td>Remplacée par un fichier JSON, sans installation. Un seul service serait à réécrire.</td></tr>
-    <tr><td>Lecture des pages scannées (OCR)</td><td>Pas fait. Ces pages sont repérées et signalées à l'étudiant.</td></tr>
+    <tr><td>Lecture des pages scannées (OCR)</td><td>Fait, manuscrit compris : environ 10 s par page. Une écriture difficile peut être mal lue.</td></tr>
     <tr><td>Calculs vérifiés par SymPy</td><td>Pas fait. Les formules d'une question générée doivent figurer telles quelles dans le cours.</td></tr>
   </table>
 </section>
@@ -76,7 +76,7 @@
   <p>Les captures de ce chapitre viennent d'une seule séance, avec le vrai modèle. Le cours importé est une note de trois pages rédigée par nos soins ; les autres cours affichés sont des données de démonstration.</p>
 
   <h3>Importer un cours</h3>
-  <p>L'étudiant dépose un fichier PDF, DOCX, PPTX, TXT ou MD. Le texte est lu page par page, découpé en passages, puis le cours devient interrogeable en quelques secondes.</p>
+  <p>L'étudiant dépose un fichier PDF, DOCX, PPTX, TXT ou MD. Le texte est lu page par page, découpé en passages, puis le cours devient interrogeable en quelques secondes. L'IA le range dans la bonne matière, ou en crée une ; l'étudiant peut aussi la choisir, la créer ou la corriger.</p>
   <figure><img class="crop" style="aspect-ratio:2.35;object-position:50% 68%" src="captures/02-mes-cours.png" alt="Page Mes cours avec la zone de dépôt et les cours indexés"><figcaption>Le cours importé apparaît en premier, avec son nombre de pages.</figcaption></figure>
 
   <h3>Poser une question et vérifier la réponse</h3>
@@ -84,9 +84,10 @@
   <figure><img class="crop" style="aspect-ratio:2;object-position:50% 92%" src="captures/05-suivi.png" alt="Réponse de l'assistant à une question de suivi, avec formule et source"><figcaption>Réponse à une question de suivi : formule composée, source limitée à la page réellement citée.</figcaption></figure>
   <figure><img src="captures/04-page-citee.png" alt="PDF ouvert à la page 2 avec le passage surligné"><figcaption>Un clic sur la source ouvre le PDF à la bonne page, passage surligné.</figcaption></figure>
 
-  <div class="keep"><h3>Recevoir un refus clair</h3>
-  <p>Si la question ne concerne pas les cours, l'assistant le dit et n'affiche aucune source.</p>
-  <figure><img class="crop" style="aspect-ratio:2.2;object-position:bottom" src="captures/06-hors-sujet.png" alt="Question hors sujet refusée sans source"><figcaption>Une question hors sujet : pas de réponse inventée, pas de source trompeuse.</figcaption></figure></div>
+  <div class="keep"><h3>Hors des cours, une réponse annoncée</h3>
+  <p>Si la question ne concerne pas les cours, l'assistant le dit dès la première phrase et n'affiche aucune page de cours. Comme dans ASK, il répond ensuite d'après Wikipédia, en citant les articles, ou avec sa culture générale ; un badge « Hors cours » le rappelle. L'administration peut désactiver ces réponses : l'assistant refuse alors, comme ci-dessous.</p>
+  <figure><img class="crop" style="aspect-ratio:2.2;object-position:bottom" src="captures/06-hors-sujet.png" alt="Question hors sujet refusée sans source"><figcaption>Réponses hors cours désactivées : pas de réponse inventée, pas de source trompeuse.</figcaption></figure>
+  <p>L'étudiant peut aussi joindre une image (énoncé photographié, courbe) : le modèle la lit avec les passages du cours. Les salutations reçoivent une réponse immédiate.</p></div>
 
   <div class="keep"><h3>S'entraîner</h3>
   <p>Le modèle rédige des questions à partir du cours choisi, chacune avec sa page source. Cinq questions ont demandé environ 35 secondes pendant cette séance. La correction est faite par l'API : la bonne réponse n'est jamais envoyée au navigateur avant celle de l'étudiant.</p>
@@ -135,7 +136,7 @@
   <ol>
     <li>L'API cherche les passages proches de la question dans les cours choisis (classement BM25).</li>
     <li>Le service IA réécrit une question de suivi pour qu'elle se comprenne seule, puis garde les quatre meilleurs passages par similarité de sens.</li>
-    <li>Le modèle rédige à partir de ces passages. S'ils n'aident pas, il le déclare et l'étudiant reçoit un refus.</li>
+    <li>Le modèle rédige à partir de ces passages. S'ils n'aident pas, il le déclare : selon les réglages, le service IA cherche alors sur Wikipédia ou répond avec la culture générale, en l'annonçant, ou l'étudiant reçoit un refus.</li>
     <li>La réponse est envoyée mot à mot (SSE). À la fin, seules les pages citées restent affichées.</li>
   </ol>
 
@@ -148,7 +149,8 @@
     <li>Mots de passe hachés (bcrypt), sessions par jeton JWT, rôles vérifiés par l'API et non par le site seul.</li>
     <li>Cinq essais de connexion par quart d'heure pour un même compte et une même adresse.</li>
     <li>Changer de mot de passe déconnecte les autres appareils ; chacun peut supprimer son compte.</li>
-    <li>Les conversations d'un étudiant sont inaccessibles aux autres. Les cours importés, eux, forment une bibliothèque commune.</li>
+    <li>Les conversations d'un étudiant, et les images qu'il y joint, sont inaccessibles aux autres. Les cours importés, eux, forment une bibliothèque commune.</li>
+    <li>ASK peut exécuter le code Python que l'assistant propose. Ce n'est pas un bac à sable : sur un site, la personne qui accepte est celle qui demande. Cette exécution est donc désactivée par défaut, réservée aux administrateurs, et demande leur accord sur le code complet à chaque fois.</li>
   </ul>
 </section>
 
@@ -157,22 +159,24 @@
   <h3>Tests automatiques</h3>
   <table>
     <tr><th>Partie</th><th class="num">Tests</th><th style="padding-left:16pt">Exemples</th></tr>
-    <tr><td>API</td><td class="num">54</td><td style="padding-left:16pt">Droits d'accès, réponse du QCM jamais divulguée, limite de connexion, import</td></tr>
-    <tr><td>Service IA</td><td class="num">57</td><td style="padding-left:16pt">Lecture des fichiers, sources citées, refus hors cours, questions de suivi</td></tr>
-    <tr><td>Site</td><td class="num">55</td><td style="padding-left:16pt">Session, navigation protégée, formules, surlignage</td></tr>
-    <tr><td><strong>Total</strong></td><td class="num"><strong>166</strong></td><td style="padding-left:16pt">Tous réussis</td></tr>
+    <tr><td>API</td><td class="num">76</td><td style="padding-left:16pt">Droits d'accès, réponse du QCM jamais divulguée, limite de connexion, import, matières, exécution réservée aux administrateurs</td></tr>
+    <tr><td>Service IA</td><td class="num">98</td><td style="padding-left:16pt">Lecture des fichiers, sources citées, réponses hors cours annoncées, questions de suivi, modèles en ligne, exécution du code</td></tr>
+    <tr><td>Site</td><td class="num">59</td><td style="padding-left:16pt">Session, navigation protégée, formules, surlignage, blocs de code</td></tr>
+    <tr><td><strong>Total</strong></td><td class="num"><strong>233</strong></td><td style="padding-left:16pt">Tous réussis</td></tr>
   </table>
 
   <h3>Mesurer l'assistant</h3>
   <p>Un test automatique ne dit pas si une réponse est juste. Nous avons donc écrit 30 questions sur six vrais cours de Sup'Com, posées au vrai modèle par un script (dossier <code>evaluation/</code>). Pour chacune, le script contrôle la page citée, la notion attendue et les erreurs déjà rencontrées.</p>
   <table>
     <tr><th></th><th class="num">Avant</th><th class="num">Après</th></tr>
-    <tr><td>Questions hors sujet refusées sans source</td><td class="num">3 sur 8</td><td class="num"><mark>8 sur 8</mark></td></tr>
-    <tr><td>Questions sur le cours réussies</td><td class="num">20 sur 20 *</td><td class="num">21 sur 22</td></tr>
-    <tr><td>Durée d'un refus</td><td class="num">3 à 13 s</td><td class="num">1 à 3 s</td></tr>
+    <tr><td>Questions hors sujet sans source de cours</td><td class="num">3 sur 8</td><td class="num"><mark>8 sur 8</mark></td></tr>
+    <tr><td>… et annoncées « hors cours » (Wikipédia ou culture générale)</td><td class="num">—</td><td class="num"><mark>8 sur 8</mark></td></tr>
+    <tr><td>Questions sur le cours réussies</td><td class="num">20 sur 20 *</td><td class="num">19 à 21 sur 22 **</td></tr>
+    <tr><td>Durée d'un refus (réponses hors cours désactivées)</td><td class="num">3 à 13 s</td><td class="num">1 à 3 s</td></tr>
+    <tr><td>Durée d'une réponse hors cours</td><td class="num">—</td><td class="num">6 à 22 s</td></tr>
     <tr><td>Durée d'une réponse sur le cours</td><td class="num">—</td><td class="num">3 à 18 s</td></tr>
   </table>
-  <p style="font-size:9pt;color:#55608a">* Avec des contrôles plus souples et deux questions de moins : les deux colonnes ne se comparent pas directement sur cette ligne. Mesures faites sur un PC portable avec une RTX 5060.</p>
+  <p style="font-size:9pt;color:#55608a">* Avec des contrôles plus souples et deux questions de moins : les deux colonnes ne se comparent pas directement sur cette ligne. ** Selon les essais : deux questions citent parfois en plus une page d'un autre cours, et réussissent quand on les repose. Mesures faites sur un PC portable avec une RTX 5060.</p>
 
   <h3>Ce que ces mesures nous ont appris</h3>
   <ul>
@@ -187,11 +191,11 @@
   <ul>
     <li><strong>Une erreur connue reste.</strong> Sur le fonds de roulement négatif, le modèle lit « PC » comme « capitaux permanents » au lieu de « passifs courants ». Le cours emploie ce sigle sans le définir.</li>
     <li><strong>L'IA peut se tromper.</strong> Les questions générées sont relues par le modèle, pas par un enseignant. D'où la page source toujours affichée et le bouton pour retirer une question fausse.</li>
-    <li><strong>Les pages scannées ne sont pas lues</strong>, et les formules complexes d'un PDF perdent parfois leur mise en forme.</li>
+    <li><strong>Les pages scannées sont lues par le modèle</strong>, qui peut se tromper sur une écriture difficile : la page d'origine reste la référence. Les formules complexes d'un PDF perdent parfois leur mise en forme.</li>
     <li><strong>Le fichier JSON convient à une petite équipe</strong>, pas à une promotion entière.</li>
     <li><strong>Le premier appel au modèle est lent</strong> (21 s mesurées), le temps de le charger ; les suivants prennent quelques secondes.</li>
   </ul>
-  <p>Par ordre d'utilité, nous ajouterions la lecture des pages scannées, puis PostgreSQL, puis un espace où l'enseignant valide les questions générées.</p>
+  <p>Par ordre d'utilité, nous ajouterions PostgreSQL, puis un espace où l'enseignant valide les questions générées.</p>
 
   <h3>Organisation du travail</h3>
   <p>Nous avons travaillé sur un dépôt Git commun, avec des branches de travail fusionnées dans <code>main</code>.</p>
@@ -202,7 +206,7 @@
   </table>
 
   <h3>Lancer le projet</h3>
-  <p>Le fichier <code>README.md</code> détaille l'installation. Sous Windows, avec Node.js 22, il suffit de double-cliquer sur <code>run.bat</code> : il installe les dépendances, active l'IA si elle est disponible et ouvre le site. Le site répond sur <code>http://localhost:4200</code> ; la page de connexion propose un compte étudiant et un compte administrateur de démonstration.</p>
+  <p>Le fichier <code>README.md</code> détaille l'installation. Sous Windows, avec Node.js 22, il suffit de double-cliquer sur <code>run.bat</code> : il installe les dépendances, lance le service IA s'il est installé et ouvre le site. Le site répond sur <code>http://localhost:4200</code> ; la page de connexion propose un compte étudiant et un compte administrateur de démonstration.</p>
 </section>
 </body>
 </html>

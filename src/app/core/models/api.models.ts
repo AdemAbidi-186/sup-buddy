@@ -24,6 +24,12 @@ export interface Subject {
   documentCount: number;
 }
 
+/* Matière demandée pour un cours : existante, nouvelle, ou aucune (trouvée automatiquement) */
+export interface SubjectChoice {
+  subject?: string;
+  newSubject?: string;
+}
+
 export interface CourseDocument {
   id: string;
   title: string;
@@ -35,6 +41,12 @@ export interface CourseDocument {
   status: 'indexed' | 'processing' | 'error';
   /* Raison de l'échec, ou avertissement (pages scannées non lues) */
   note?: string;
+  /* Vrai si la lecture peut être relancée (échec, ou pages scannées restantes) */
+  canResume?: boolean;
+  /* Présent tant que l'IA lit les pages scannées */
+  scan?: { read: number; total: number };
+  /* Matière en cours de recherche, non trouvée, ou proposée automatiquement ; absent si quelqu'un l'a choisie */
+  sorting?: 'running' | 'pending' | 'auto';
 }
 
 /* Page d'un cours, pour la visionneuse */
@@ -66,6 +78,51 @@ export interface ChatMessage {
   mode?: 'live' | 'mock';
   /* Vrai si la génération a été arrêtée avant la fin */
   interrupted?: boolean;
+  /* Pourquoi la recherche locale a répondu à la place du modèle */
+  fallback?: string;
+  /* course (absent) : d'après les cours ; general / web : hors cours ; chat : salutation */
+  kind?: AnswerKind;
+  /* Sites utilisés pour une réponse « web » */
+  web?: WebSource[];
+  /* Images jointes à une question, ou figures d'une exécution */
+  images?: string[];
+  /* Résultat d'une exécution de code Python */
+  run?: { ok: boolean; timedOut?: boolean; source: string; block: number };
+}
+
+export type AnswerKind = 'course' | 'general' | 'web' | 'chat';
+
+export interface WebSource {
+  title: string;
+  url: string;
+}
+
+/** Ce que l'assistant permet à ce compte (GET /chats/features). */
+export interface ChatFeatures {
+  python: boolean;
+  pythonAutoFix: boolean;
+  pythonTimeout: number;
+}
+
+/** Réglages de l'assistant (Administration, Système), comme la fenêtre Settings d'ASK. */
+export interface AssistantSettings {
+  generalKnowledge: boolean;
+  webSearch: boolean;
+  thinking: boolean;
+  rewriteFollowUps: boolean;
+  localModel: string;
+  keepAlive: string;
+  readScans: boolean;
+  python: boolean;
+  pythonTimeout: number;
+  pythonAutoFix: boolean;
+}
+
+export interface AssistantSettingsView {
+  settings: AssistantSettings;
+  defaults: AssistantSettings;
+  /* Modèles installés dans Ollama ; vide s'il est arrêté */
+  localModels: string[];
 }
 
 /* Événements du flux POST /api/chats/ask/stream (voir backend/src/rag-client/rag-events.ts) */
@@ -73,7 +130,7 @@ export type ChatStreamEvent =
   | { event: 'status'; data: { phase: 'searching' | 'reranking' | 'writing'; label: string; mode: 'live' | 'mock' } }
   | { event: 'sources'; data: { sources: Citation[]; mode: 'live' | 'mock' } }
   | { event: 'token'; data: { text: string } }
-  | { event: 'done'; data: { mode: 'live' | 'mock'; usedMs: number; note?: string } }
+  | { event: 'done'; data: { mode: 'live' | 'mock'; usedMs: number; note?: string; fallback?: string; kind?: AnswerKind; web?: WebSource[] } }
   | { event: 'error'; data: { message: string } }
   | { event: 'conversation'; data: { conversationId: string; messageId: string; interrupted: boolean } };
 
@@ -252,6 +309,17 @@ export interface ContactMessage {
   subject: string;
   message: string;
   receivedAt: string;
+}
+
+/* Réglages de l'IA ; la clé elle-même n'est jamais renvoyée */
+export interface AiSettings {
+  provider: string;
+  model: string;
+  vision: boolean;
+  keyHint: string;
+  /* Faux si Ollama doit répondre mais n'est pas démarré */
+  localUp: boolean;
+  providers: Array<{ id: string; name: string; keyPage?: string }>;
 }
 
 export interface SystemStatus {

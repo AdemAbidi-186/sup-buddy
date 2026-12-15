@@ -12,6 +12,6 @@ async def health():
     return {
         "status": "ok",
         "ollama": up,
-        "model": config.LLM_MODEL,
+        "model": ollama.model(),
         "embedModel": config.EMBED_MODEL,
     }
